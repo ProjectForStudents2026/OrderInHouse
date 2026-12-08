@@ -1,2 +1,8 @@
 ТЗ_Ключевский_Ясный_дом.docx
 2026-11-10-yasny-dom-ui-design.md
+backend/.env
+backend/venv
+venv
+__pycache__/
+*.pyc
+*.db
