@@ -1,0 +1,59 @@
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from config import settings
+from routers import auth, users
+
+import uvicorn
+
+TAGS_METADATA = [
+    {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
+    {"name": "Пользователи", "description": "Данные текущего авторизованного пользователя."},
+    {"name": "Служебные", "description": "Служебные методы проверки работоспособности."},
+]
+
+app = FastAPI(
+    title="Ясный Дом API",
+    description="API веб-системы «Ясный Дом»: регистрация и авторизация пользователей, профиль и модули системы.",
+    version="0.1.0",
+    openapi_tags=TAGS_METADATA,
+    docs_url="/docs" if settings.dev_mode else None,
+    redoc_url="/redoc" if settings.dev_mode else None,
+    openapi_url="/openapi.json" if settings.dev_mode else None,
+)
+
+
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = [
+        {"field": ".".join(str(part) for part in error["loc"]), "message": error["msg"]}
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": "Ошибка валидации данных", "errors": errors},
+    )
+
+
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Внутренняя ошибка сервера"},
+    )
+
+
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(Exception, unhandled_exception_handler)
+
+app.include_router(auth.router)
+app.include_router(users.router)
+
+
+@app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
+if __name__ == "__main__":
+
+    uvicorn.run("main:app", host="0.0.0.0", port=settings.port, reload=settings.dev_mode)
