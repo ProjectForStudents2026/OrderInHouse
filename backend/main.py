@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -52,6 +52,15 @@ app.include_router(users.router)
 @app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+if not settings.dev_mode:
+
+    @app.get("/docs", include_in_schema=False)
+    @app.get("/redoc", include_in_schema=False)
+    @app.get("/openapi.json", include_in_schema=False)
+    async def docs_forbidden() -> None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Доступ запрещён")
 
 
 if __name__ == "__main__":
