@@ -1,0 +1,41 @@
+/* Базовые стили поверх Mantine + печать отчёта (PDF) */
+
+body {
+  background: var(--mantine-color-gray-0);
+}
+
+/* Элемент, видимый только при печати отчёта */
+.print-only {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  /* В режиме печати скрываем оболочку кабинета, печатаем только отчёт */
+  .app-shell-header,
+  .app-shell-navbar,
+  .app-shell-footer {
+    display: none !important;
+  }
+
+  .mantine-AppShell-main {
+    padding: 0 !important;
+  }
+
+  .mantine-Card-root {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+    break-inside: avoid;
+  }
+}
