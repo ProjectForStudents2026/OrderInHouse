@@ -1,15 +1,17 @@
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import settings
-from routers import auth, users
+from routers import announcements, auth, users
 
 import uvicorn
 
 TAGS_METADATA = [
     {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
     {"name": "Пользователи", "description": "Данные текущего авторизованного пользователя."},
+    {"name": "Объявления", "description": "Лента новостей и уведомлений УК для жильцов дома."},
     {"name": "Служебные", "description": "Служебные методы проверки работоспособности."},
 ]
 
@@ -45,8 +47,17 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(announcements.router)
 
 
 @app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")

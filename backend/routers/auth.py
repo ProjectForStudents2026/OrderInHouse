@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import User
-from utils.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
-from utils.security import create_access_token, hash_password, verify_password
+from utils.schemas import LoginRequest, RegisterRequest, UserResponse
+from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 
@@ -41,13 +41,26 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
 
 @router.post(
     "/login",
-    response_model=TokenResponse,
     summary="Вход в систему",
     responses={status.HTTP_401_UNAUTHORIZED: {"description": "Неверный логин или пароль"}},
 )
-async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+async def login(
+    payload: LoginRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
     result = await db.execute(select(User).where(User.username == payload.username))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный логин или пароль")
-    return TokenResponse(access_token=create_access_token(user.username))
+    set_auth_cookie(response, create_access_token(user.username))
+    return {"detail": "Успешный вход"}
+
+
+@router.post(
+    "/logout",
+    summary="Выход из системы",
+)
+async def logout(response: Response) -> dict:
+    clear_auth_cookie(response)
+    return {"detail": "Успешный выход"}

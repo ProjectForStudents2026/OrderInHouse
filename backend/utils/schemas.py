@@ -21,11 +21,6 @@ class LoginRequest(BaseModel):
     password: str = Field(..., description="Пароль", examples=["secret123"])
 
 
-class TokenResponse(BaseModel):
-    access_token: str = Field(..., description="JWT-токен доступа")
-    token_type: str = Field("bearer", description="Тип токена")
-
-
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -42,3 +37,17 @@ class UserResponse(BaseModel):
     status: str = Field(..., description="Статус: pending, approved или rejected")
     agreement_accepted: bool = Field(..., description="Согласие с пользовательским соглашением")
     created_at: datetime = Field(..., description="Дата регистрации")
+
+
+class AnnouncementCreate(BaseModel):
+    title: str = Field(..., description="Заголовок объявления", examples=["Отключение холодной воды"])
+    body: str = Field(..., description="Текст объявления", examples=["12 декабря с 9:00 до 13:00 отключение холодной воды."])
+
+
+class AnnouncementResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(..., description="Идентификатор объявления")
+    title: str = Field(..., description="Заголовок")
+    body: str = Field(..., description="Текст объявления")
+    created_at: datetime = Field(..., description="Дата публикации")
