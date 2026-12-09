@@ -2,9 +2,11 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from config import settings
-from routers import announcements, auth, users
+from routers import admin, announcements, auth, bot, finance, requests, users, works
+from utils.files import UPLOAD_DIR
 
 import uvicorn
 
@@ -12,6 +14,11 @@ TAGS_METADATA = [
     {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
     {"name": "Пользователи", "description": "Данные текущего авторизованного пользователя."},
     {"name": "Объявления", "description": "Лента новостей и уведомлений УК для жильцов дома."},
+    {"name": "Финансы", "description": "Казна дома, услуги, личный кабинет жильца и выгрузка отчёта в PDF."},
+    {"name": "Заявки", "description": "Подача заявок жильцами и отслеживание их статусов."},
+    {"name": "Работы", "description": "План работ и смета по дому."},
+    {"name": "ИИ-бот", "description": "Ответы на вопросы жильцов по данным дома."},
+    {"name": "Администрирование", "description": "Управление домом: заявки жильцов, платежи и работы (только администратор УК)."},
     {"name": "Служебные", "description": "Служебные методы проверки работоспособности."},
 ]
 
@@ -58,6 +65,13 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(announcements.router)
+app.include_router(finance.router)
+app.include_router(requests.router)
+app.include_router(works.router)
+app.include_router(bot.router)
+app.include_router(admin.router)
+
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 
 @app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")

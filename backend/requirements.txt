@@ -4,6 +4,8 @@ sqlalchemy[asyncio]
 asyncpg
 alembic
 python-dotenv
+python-multipart
 pydantic
 bcrypt
 PyJWT
+reportlab
