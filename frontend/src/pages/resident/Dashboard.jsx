@@ -13,9 +13,7 @@ export default function Dashboard({ onGoRequests, onGoNews }) {
   const paid = isPaid(db, user.houseId, user.apartment)
   const due = paid ? 0 : (house?.monthlyFee || 0)
   const kazna = treasury(db, user.houseId)
-  const apartments = Array.from({ length: house?.apartments || 0 }, (_, i) => String(i + 1))
   const m = curMonth()
-  const paidSet = new Set(db.payments.filter(p => p.houseId === user.houseId && p.month === m).map(p => p.apartment))
   const news = announcementsForHouse(db, user.houseId)
     .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
 
@@ -54,34 +52,25 @@ export default function Dashboard({ onGoRequests, onGoNews }) {
       </SimpleGrid>
 
       <Card withBorder radius="md" padding="lg">
-        <Text fw={700}>Оплаты квартир · {monthName(m)}</Text>
+        <Text fw={700}>Ваша оплата · {monthName(m)}</Text>
         <Text size="sm" c="dimmed" mb="md">
-          Суммы, оплаченные другими квартирами, не раскрываются — видна только общая казна дома
+          Видна только ваша квартира. Оплаты других квартир не раскрываются
         </Text>
-        <SimpleGrid cols={{ base: 2, xs: 3, sm: 4, lg: 5 }} spacing="xs">
-          {apartments.map(a => {
-            const isPaidCell = paidSet.has(a)
-            const isMe = a === user.apartment
-            return (
-              <Group
-                key={a}
-                gap="xs"
-                wrap="nowrap"
-                p="xs"
-                style={{
-                  border: '1px solid var(--mantine-color-gray-2)',
-                  borderRadius: 10,
-                  background: isMe ? 'var(--mantine-color-teal-0)' : undefined
-                }}
-              >
-                <ThemeIcon size={22} radius="xl" variant="light" color={isPaidCell ? 'teal' : 'gray'}>
-                  {isPaidCell ? <IconCheck size={14} /> : <IconAlertTriangle size={14} />}
-                </ThemeIcon>
-                <Text size="sm" fw={isMe ? 700 : 500}>Кв. {a}</Text>
-              </Group>
-            )
-          })}
-        </SimpleGrid>
+        <Group
+          gap="xs"
+          wrap="nowrap"
+          p="xs"
+          style={{
+            border: '1px solid var(--mantine-color-gray-2)',
+            borderRadius: 10,
+            background: 'var(--mantine-color-teal-0)'
+          }}
+        >
+          <ThemeIcon size={22} radius="xl" variant="light" color={paid ? 'teal' : 'gray'}>
+            {paid ? <IconCheck size={14} /> : <IconAlertTriangle size={14} />}
+          </ThemeIcon>
+          <Text size="sm" fw={700}>Кв. {user.apartment}</Text>
+        </Group>
       </Card>
 
       <Card withBorder radius="md" padding="lg">

@@ -11,11 +11,13 @@ export default function ProfileBlock({ role, name }) {
       <ThemeIcon radius="xl" variant="light" size={34}>
         {isAdmin ? <IconBuildingSkyscraper size={18} /> : <IconUser size={18} />}
       </ThemeIcon>
-      <div style={{ maxWidth: 140, overflow: 'hidden' }}>
-        <Text size="sm" fw={600} truncate style={{ maxWidth: 140 }}>{first}</Text>
-        <Badge size="xs" variant="light" color={isAdmin ? 'grape' : 'teal'}>
-          {isAdmin ? 'УК' : 'Жилец'}
-        </Badge>
+      <div style={{ maxWidth: 140, overflow: 'hidden', width: 'fit-content' }}>
+        <Text size="sm" fw={600} truncate>{first}</Text>
+        <div style={{ textAlign: 'right' }}>
+          <Badge size="xs" variant="light" color={isAdmin ? 'grape' : 'teal'}>
+            {isAdmin ? 'УК' : 'Жилец'}
+          </Badge>
+        </div>
       </div>
     </Group>
   )
