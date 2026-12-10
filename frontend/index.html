@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ясный Дом — прозрачное управление домом</title>
+<script>
+  // Тема применяется до отрисовки, чтобы не было мигания (ключ Mantine)
+  try {
+    var scheme = localStorage.getItem('mantine-color-scheme-value');
+    document.documentElement.setAttribute('data-mantine-color-scheme', scheme === 'dark' ? 'dark' : 'light');
+  } catch (e) {}
+</script>
 </head>
 <body>
 <div id="root"></div>

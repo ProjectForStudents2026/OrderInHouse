@@ -1,45 +1,130 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { IconCheck, IconAlertTriangle } from '@tabler/icons-react'
-import { loadDB, saveDB, seedDB, getHouse } from '../lib/db.js'
+import { api } from '../lib/api.js'
 
 const AppCtx = createContext(null)
 
 const ADMIN_HOUSE_KEY = 'yd.adminHouseId'
-const RESIDENT_HOUSE_KEY = 'yd.residentHouseId'
 
-function readMemory(key) {
-  try { return localStorage.getItem(key) } catch { return null }
+function readHouseId() {
+  try {
+    const raw = localStorage.getItem(ADMIN_HOUSE_KEY)
+    return raw ? Number(raw) : null
+  } catch {
+    return null
+  }
 }
 
 export function AppProvider({ children }) {
-  const [db, setDb] = useState(loadDB)
-  const [user, setUser] = useState(null)          // авторизованный жилец
-  const [isAdmin, setIsAdmin] = useState(false)   // авторизован ли УК
-  const [view, setView] = useState('landing')     // текущий экран
-  const [switching, setSwitching] = useState(false) // скелетон при смене дома УК
-  const [activeHouseId, setActiveHouseId] = useState(() => {
-    const saved = readMemory(ADMIN_HOUSE_KEY)
-    const initial = loadDB()
-    return initial.houses.some(h => h.id === saved) ? saved : (initial.houses[0]?.id || null)
-  })
+  const [authUser, setAuthUser] = useState(null)     // пользователь из бэкенда (реальная сессия)
+  const [authReady, setAuthReady] = useState(false)  // восстановлена ли сессия при загрузке
+  const [view, setView] = useState('landing')        // текущий экран
+  const [houses, setHouses] = useState([])           // дома в управлении (для панели УК)
+  const [housesLoading, setHousesLoading] = useState(false)
+  const [housesError, setHousesError] = useState('')
+  const [switching, setSwitching] = useState(false)  // скелетон при смене дома УК
+  const [activeHouseId, setActiveHouseId] = useState(readHouseId)
+
+  /* Жилец и признак УК выводятся из текущей сессии бэкенда */
+  const user = authUser && authUser.role === 'resident'
+    ? {
+        id: authUser.id,
+        username: authUser.username,
+        fio: authUser.fio,
+        apartment: authUser.apartment_number,
+        entrance: authUser.entrance,
+        floor: authUser.floor,
+        status: authUser.status,
+        houseAddress: authUser.house_address
+      }
+    : null
+
+  const isAdmin = authUser?.role === 'admin'
 
   /* Сохраняем выбранный УК дом, чтобы он не сбрасывался при перезагрузке */
   useEffect(() => {
-    try { if (activeHouseId) localStorage.setItem(ADMIN_HOUSE_KEY, activeHouseId) } catch { /* ignore */ }
+    try { if (activeHouseId) localStorage.setItem(ADMIN_HOUSE_KEY, String(activeHouseId)) } catch { /* ignore */ }
   }, [activeHouseId])
 
-  /* Смена дома УК показывает скелетон вместо данных прошлого дома (A3/A7) */
+  /* Смена дома УК показывает скелетон вместо данных прошлого дома */
   useEffect(() => {
     setSwitching(true)
     const t = setTimeout(() => setSwitching(false), 250)
     return () => clearTimeout(t)
   }, [activeHouseId])
 
-  useEffect(() => { saveDB(db) }, [db])
+  /* Восстановление сессии при загрузке страницы: спросим /me по куке */
+  useEffect(() => {
+    let alive = true
+    api.get('/me')
+      .then(me => { if (alive && me) setAuthUser(me) })
+      .catch(() => { /* активной сессии нет */ })
+      .finally(() => { if (alive) setAuthReady(true) })
+    return () => { alive = false }
+  }, [])
 
-  function toast(message, type = 'ok') {
+  /* Дома в управлении (только для УК) */
+  const reloadHouses = useCallback(async () => {
+    if (!isAdmin) { setHouses([]); setHousesError(''); return [] }
+    setHousesLoading(true)
+    setHousesError('')
+    try {
+      const list = await api.get('/houses')
+      setHouses(list)
+      return list
+    } catch (err) {
+      setHouses([])
+      setHousesError(err.message)
+      return []
+    } finally {
+      setHousesLoading(false)
+    }
+  }, [isAdmin])
+
+  useEffect(() => { reloadHouses() }, [reloadHouses])
+
+  /* Если выбранный дом недоступен — переключаемся на первый */
+  useEffect(() => {
+    if (houses.length === 0) return
+    if (!houses.some(h => h.id === activeHouseId)) setActiveHouseId(houses[0].id)
+  }, [houses, activeHouseId])
+
+  const activeHouse = useMemo(
+    () => houses.find(h => h.id === activeHouseId) || null,
+    [houses, activeHouseId]
+  )
+
+  /* Вход: логин/пароль на бэкенде, затем профиль текущего пользователя */
+  async function signIn(username, password) {
+    await api.post('/auth/login', { username, password })
+    const me = await api.get('/me')
+    setAuthUser(me)
+    return me
+  }
+
+  /* Выход: сброс куки на бэкенде + очистка локального состояния */
+  async function signOut() {
+    try { await api.post('/auth/logout') } catch { /* ignore */ }
+    setAuthUser(null)
+    setHouses([])
+    setView('landing')
+  }
+
+  /* Перечитать профиль текущего пользователя (после правок в личном кабинете) */
+  const refreshUser = useCallback(async () => {
+    try {
+      const me = await api.get('/me')
+      setAuthUser(me)
+      return me
+    } catch {
+      return null
+    }
+  }, [])
+
+  function toast(message, type = 'ok', title) {
     notifications.show({
+      title,
       message,
       color: type === 'err' ? 'red' : 'teal',
       icon: type === 'err' ? <IconAlertTriangle size={18} /> : <IconCheck size={18} />,
@@ -47,42 +132,14 @@ export function AppProvider({ children }) {
     })
   }
 
-  function update(mutator) {
-    setDb(prev => {
-      const next = JSON.parse(JSON.stringify(prev))
-      mutator(next)
-      return next
-    })
-  }
-
-  function logout() {
-    setUser(null)
-    setIsAdmin(false)
-    setView('landing')
-  }
-
-  function reset() {
-    const fresh = seedDB()
-    setDb(fresh)
-    setActiveHouseId(fresh.houses[0]?.id || null)
-    setUser(null)
-    setIsAdmin(false)
-    setView('landing')
-    toast('Демо-данные восстановлены')
-  }
-
-  const house = useMemo(() => getHouse(db, activeHouseId), [db, activeHouseId])
-
   const value = useMemo(() => ({
-    db, update, reset,
-    user, setUser,
-    isAdmin, setIsAdmin,
+    user, isAdmin, authUser, authReady,
+    houses, housesLoading, housesError,
+    activeHouse, activeHouseId, setActiveHouseId, reloadHouses,
+    switching,
     view, setView,
-    toast,
-    logout,
-    activeHouseId, setActiveHouseId, house, switching,
-    RESIDENT_HOUSE_KEY, readMemory
-  }), [db, user, isAdmin, view, activeHouseId, house, switching])
+    signIn, signOut, refreshUser, toast
+  }), [user, isAdmin, authUser, authReady, houses, housesLoading, housesError, activeHouse, activeHouseId, reloadHouses, switching, view])
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }

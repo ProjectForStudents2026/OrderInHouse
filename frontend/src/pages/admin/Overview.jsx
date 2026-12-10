@@ -1,46 +1,95 @@
-import { SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { SimpleGrid, Stack, Text, Title, Group, Loader, Alert, ThemeIcon, Button, Card } from '@mantine/core'
+import {
+  IconAlertTriangle, IconWallet, IconUsers, IconClipboardList,
+  IconBuildingSkyscraper, IconCash, IconTools, IconSpeakerphone
+} from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { money } from '../../lib/utils.js'
-import { treasury } from '../../lib/db.js'
+import { rub } from '../../lib/utils.js'
+import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
-import HouseCard from '../../components/HouseCard.jsx'
 
-/* Обзор по всем домам (A6) */
-export default function Overview({ onOpenHouse }) {
-  const { db } = useApp()
+/* Обзор: сводные показатели выбранного дома (данные бэкенда) */
+export default function Overview({ onChange }) {
+  const { activeHouseId, activeHouse } = useApp()
+  const q = activeHouseId ? `?house_id=${activeHouseId}` : ''
 
-  const totalTreasury = db.houses.reduce((s, h) => s + treasury(db, h.id), 0)
-  const emergency = db.tickets.filter(
-    t => t.type === 'emergency' && t.status !== 'Завершено' && t.status !== 'Отклонено'
-  ).length
+  const { data: summary, loading: loadingS, error: errorS } = useApi(`/finance/summary${q}`, !!activeHouseId)
+  const { data: residents, loading: loadingR } = useApi(`/admin/residents${q}`, !!activeHouseId)
+  const { data: requests, loading: loadingQ } = useApi(`/admin/requests${q}`, !!activeHouseId)
+
+  const residentsList = residents || []
+  const requestsList = requests || []
+  const loading = loadingS || loadingR || loadingQ
+
+  const approved = residentsList.filter(r => r.status === 'approved').length
+  const pending = residentsList.filter(r => r.status === 'pending').length
+  const openRequests = requestsList.filter(r => r.status !== 'done').length
+  const emergency = requestsList.filter(r => r.request_type === 'emergency' && r.status !== 'done').length
 
   return (
     <Stack gap="lg">
-      <Stack gap={2}>
-        <Title order={2}>Обзор</Title>
-        <Text size="sm" c="dimmed">Все дома под управлением компании</Text>
-      </Stack>
+      <Group gap="sm" wrap="nowrap" align="center">
+        <ThemeIcon size={44} radius="md" variant="light" color="teal">
+          <IconBuildingSkyscraper size={24} />
+        </ThemeIcon>
+        <Stack gap={0}>
+          <Title order={2}>Обзор</Title>
+          <Text size="sm" c="dimmed">
+            {activeHouse?.address || 'Дом не выбран'} · показатели под управлением компании
+          </Text>
+        </Stack>
+      </Group>
 
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-        <Stat
-          label="В казнах домов"
-          value={money(totalTreasury)}
-          color="teal"
-          hint="Деньги каждого дома учитываются отдельно"
-        />
-        <Stat
-          label="Экстренные заявки"
-          value={emergency}
-          color={emergency ? 'red' : undefined}
-          hint="Открытые аварийные заявки по всем домам"
-        />
-      </SimpleGrid>
+      {loading ? (
+        <Group justify="center" py="xl"><Loader /></Group>
+      ) : errorS ? (
+        <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{errorS}</Alert>
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <Stat label="Казна дома" value={rub(summary?.treasury || 0)} color="teal" icon={IconWallet} hint="деньги дома с учётом платежей и работ" />
+          <Stat
+            label="Жильцов одобрено"
+            value={approved}
+            color="indigo"
+            icon={IconUsers}
+            hint={pending ? `на проверке: ${pending}` : 'нет новых заявок на регистрацию'}
+          />
+          <Stat
+            label="Открытые заявки"
+            value={openRequests}
+            color="blue"
+            icon={IconClipboardList}
+            hint="заявки в статусе «Отправлено» или «В работе»"
+          />
+          <Stat
+            label="Экстренные заявки"
+            value={emergency}
+            color="red"
+            icon={IconAlertTriangle}
+            hint="открытые аварийные заявки"
+          />
+        </SimpleGrid>
+      )}
 
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-        {db.houses.map(h => (
-          <HouseCard key={h.id} house={h} onOpen={() => onOpenHouse(h.id)} />
-        ))}
-      </SimpleGrid>
+      {onChange && activeHouseId && (
+        <Card withBorder radius="lg" padding="lg">
+          <Text fw={600} mb="sm">Быстрые действия</Text>
+          <Group gap="sm">
+            <Button variant="light" color="teal" leftSection={<IconUsers size={16} />} onClick={() => onChange('residents')}>
+              Жильцы
+            </Button>
+            <Button variant="light" color="blue" leftSection={<IconTools size={16} />} onClick={() => onChange('requests')}>
+              Заявки
+            </Button>
+            <Button variant="light" color="indigo" leftSection={<IconCash size={16} />} onClick={() => onChange('payments')}>
+              Платежи
+            </Button>
+            <Button variant="light" color="grape" leftSection={<IconSpeakerphone size={16} />} onClick={() => onChange('announcements')}>
+              Объявление
+            </Button>
+          </Group>
+        </Card>
+      )}
     </Stack>
   )
 }

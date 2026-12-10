@@ -1,40 +1,11 @@
 /* Форматирование и общие утилиты (раздел 4 ТЗ: формат и единицы) */
 
-export function rid() {
-  return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3)
-}
-
 export function today() {
   return new Date().toISOString().slice(0, 10)
 }
 
-export function nowISO() {
-  return new Date().toISOString().slice(0, 16)
-}
-
 export function curMonth() {
   return new Date().toISOString().slice(0, 7)
-}
-
-/* Деньги: внутри храним копейки, на экран выводим рубли */
-export function money(kop) {
-  const rub = (kop || 0) / 100
-  const hasCop = Math.round(kop) % 100 !== 0
-  const s = new Intl.NumberFormat('ru-RU', {
-    minimumFractionDigits: hasCop ? 2 : 0,
-    maximumFractionDigits: hasCop ? 2 : 0
-  }).format(rub)
-  return s + ' ₽'
-}
-
-/* Рубли (из формы) → копейки */
-export function rubToKop(rub) {
-  return Math.round((Number(rub) || 0) * 100)
-}
-
-/* Копейки → рубли (для формы) */
-export function kopToRub(kop) {
-  return (kop || 0) / 100
 }
 
 const MONTHS = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
@@ -57,44 +28,66 @@ export function formatMonth(m) {
   return MONTHS[+mm] + ' ' + y
 }
 
+/* ISO-дата → относительное время: «только что», «5 мин назад», «вчера», дата */
+export function timeAgo(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return formatDate(iso)
+  const min = Math.floor((Date.now() - d.getTime()) / 60000)
+  if (min < 1) return 'только что'
+  if (min < 60) return `${min} мин назад`
+  const hours = Math.floor(min / 60)
+  if (hours < 24) return `${hours} ч назад`
+  const days = Math.floor(hours / 24)
+  if (days === 1) return 'вчера'
+  if (days < 7) return `${days} дн назад`
+  return formatDate(iso)
+}
+
 export function monthName(m) {
   return formatMonth(m)
 }
 
-/* Русское склонение: plural(2, ['новое','новых','новых']) */
-export function plural(n, forms) {
-  const a = Math.abs(n) % 100
-  const b = a % 10
-  if (a > 10 && a < 20) return forms[2]
-  if (b > 1 && b < 5) return forms[1]
-  if (b === 1) return forms[0]
-  return forms[2]
-}
-
-/* Статусы заявок */
-export const TICKET_STATUSES = ['Отправлено', 'В работе', 'Завершено', 'Отклонено']
-
-export const TICKET_CATEGORIES = ['Сантехника', 'Электрика', 'Лифт', 'Уборка', 'Аварийная ситуация', 'Прочее']
-
-export function ticketColor(status) {
-  return {
-    'Отправлено': 'blue',
-    'В работе': 'yellow',
-    'Завершено': 'teal',
-    'Отклонено': 'red'
-  }[status] || 'gray'
-}
-
-/* Тип заявки */
-export function ticketTypeLabel(type) {
-  return type === 'emergency' ? 'Экстренная' : 'Плановая'
+/* 'Иванов Иван Иванович' → 'ИИ' (инициалы для аватара) */
+export function initials(fio) {
+  const parts = String(fio || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase()
 }
 
 /* Статус жильца */
 export function residentColor(status) {
-  return { approved: 'teal', rejected: 'red', pending: 'yellow' }[status] || 'gray'
+  return { approved: 'teal', rejected: 'red', pending: 'yellow', blocked: 'dark' }[status] || 'gray'
 }
 
 export function residentStatusLabel(status) {
-  return { approved: 'Подтверждён', rejected: 'Отклонён', pending: 'На проверке' }[status] || '—'
+  return { approved: 'Подтверждён', rejected: 'Отклонён', pending: 'На проверке', blocked: 'Заблокирован' }[status] || '—'
+}
+
+/* --- Данные из бэкенда (рубли и англоязычные статусы) --- */
+
+/* Рубли → '5 000 ₽' */
+export function rub(n) {
+  return new Intl.NumberFormat('ru-RU').format(Math.round(n || 0)) + ' ₽'
+}
+
+/* Категории заявок, поддерживаемые бэкендом */
+export const REQUEST_CATEGORIES = ['Сантехника', 'Электрика', 'Прочее']
+
+export const REQUEST_STATUS_LABELS = { sent: 'Отправлено', in_progress: 'В работе', done: 'Завершено' }
+
+export function requestStatusLabel(status) {
+  return REQUEST_STATUS_LABELS[status] || status || '—'
+}
+
+export function requestStatusColor(status) {
+  return { sent: 'blue', in_progress: 'yellow', done: 'teal' }[status] || 'gray'
+}
+
+export function workStatusLabel(status) {
+  return status === 'completed' ? 'Выполнена' : 'Запланирована'
+}
+
+export function workStatusColor(status) {
+  return status === 'completed' ? 'teal' : 'blue'
 }

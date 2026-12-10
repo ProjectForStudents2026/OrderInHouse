@@ -8,6 +8,8 @@ class RegisterRequest(BaseModel):
     username: str = Field(..., description="Уникальный логин", examples=["ivan"])
     password: str = Field(..., description="Пароль", examples=["secret123"])
     fio: str = Field(..., description="ФИО жильца", examples=["Иванов Иван Иванович"])
+    phone: str = Field(..., min_length=1, max_length=32, description="Телефон", examples=["+7 900 000-00-00"])
+    email: str = Field(..., min_length=1, max_length=255, description="Электронная почта", examples=["ivan@example.com"])
     city: str = Field(..., description="Город", examples=["Пенза"])
     street: str = Field(..., description="Улица", examples=["Приборостроителей"])
     house_number: str = Field(..., description="Номер дома", examples=["3"])
@@ -29,18 +31,52 @@ class UserResponse(BaseModel):
     username: str = Field(..., description="Логин")
     role: str = Field(..., description="Роль: resident или admin")
     fio: str = Field(..., description="ФИО")
-    city: str = Field(..., description="Город")
-    street: str = Field(..., description="Улица")
-    house_number: str = Field(..., description="Номер дома")
-    entrance: str = Field(..., description="Номер подъезда")
-    apartment_number: str = Field(..., description="Номер квартиры")
-    floor: str = Field(..., description="Этаж")
+    house_id: int | None = Field(None, description="Идентификатор дома жильца")
+    house_address: str | None = Field(None, description="Адрес дома жильца")
+    entrance: str | None = Field(None, description="Номер подъезда")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
+    floor: str | None = Field(None, description="Этаж")
+    phone: str | None = Field(None, description="Телефон")
+    email: str | None = Field(None, description="Электронная почта")
+    avatar_url: str | None = Field(None, description="Ссылка на фото профиля")
     status: str = Field(..., description="Статус: pending, approved или rejected")
     agreement_accepted: bool = Field(..., description="Согласие с пользовательским соглашением")
     created_at: datetime = Field(..., description="Дата регистрации")
 
 
+class ProfileUpdate(BaseModel):
+    fio: str | None = Field(None, min_length=1, max_length=255, description="ФИО")
+    phone: str | None = Field(None, max_length=32, description="Телефон")
+    email: str | None = Field(None, max_length=255, description="Электронная почта")
+    entrance: str | None = Field(None, max_length=16, description="Номер подъезда")
+    apartment_number: str | None = Field(None, max_length=32, description="Номер квартиры")
+    floor: str | None = Field(None, max_length=16, description="Этаж")
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(..., description="Текущий пароль")
+    new_password: str = Field(..., min_length=6, max_length=128, description="Новый пароль (не короче 6 символов)")
+
+
+class HouseCreate(BaseModel):
+    address: str = Field(..., description="Адрес дома", examples=["г. Пенза, ул. Приборостроителей, д. 3"])
+    apartments_count: int = Field(0, ge=0, le=500, description="Количество квартир в доме")
+    monthly_fee: int = Field(5000, gt=0, description="Ежемесячный взнос с квартиры, ₽")
+    margin_percent: int = Field(5, ge=0, le=50, description="Фиксированная маржа УК, %")
+
+
+class HouseResponse(BaseModel):
+    id: int = Field(..., description="Идентификатор дома")
+    address: str = Field(..., description="Адрес дома")
+    apartments_count: int = Field(..., description="Количество квартир")
+    monthly_fee: int = Field(..., description="Ежемесячный взнос с квартиры, ₽")
+    margin_percent: int = Field(..., description="Фиксированная маржа УК, %")
+    residents_count: int = Field(0, description="Количество одобренных жильцов")
+    treasury: int = Field(0, description="Казна дома, ₽")
+
+
 class AnnouncementCreate(BaseModel):
+    house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Заголовок объявления", examples=["Отключение холодной воды"])
     body: str = Field(..., description="Текст объявления", examples=["12 декабря с 9:00 до 13:00 отключение холодной воды."])
 
@@ -49,6 +85,7 @@ class AnnouncementResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(..., description="Идентификатор объявления")
+    house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Заголовок")
     body: str = Field(..., description="Текст объявления")
     created_at: datetime = Field(..., description="Дата публикации")
@@ -63,12 +100,11 @@ class ResidentResponse(BaseModel):
     id: int = Field(..., description="Идентификатор пользователя")
     username: str = Field(..., description="Логин")
     fio: str = Field(..., description="ФИО")
-    city: str = Field(..., description="Город")
-    street: str = Field(..., description="Улица")
-    house_number: str = Field(..., description="Номер дома")
-    entrance: str = Field(..., description="Номер подъезда")
-    apartment_number: str = Field(..., description="Номер квартиры")
-    floor: str = Field(..., description="Этаж")
+    house_id: int | None = Field(None, description="Идентификатор дома")
+    house_address: str | None = Field(None, description="Адрес дома")
+    entrance: str | None = Field(None, description="Номер подъезда")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
+    floor: str | None = Field(None, description="Этаж")
     status: str = Field(..., description="Статус заявки: pending, approved или rejected")
     agreement_accepted: bool = Field(..., description="Согласие с пользовательским соглашением")
     created_at: datetime = Field(..., description="Дата регистрации")
@@ -76,15 +112,14 @@ class ResidentResponse(BaseModel):
 
 
 class ResidentStatusUpdate(BaseModel):
-    status: Literal["approved", "rejected"] = Field(..., description="Новый статус заявки")
+    status: Literal["approved", "rejected", "blocked"] = Field(..., description="Новый статус заявки")
 
 
 class PersonalFinance(BaseModel):
     fio: str = Field(..., description="ФИО жильца")
-    city: str = Field(..., description="Город")
-    street: str = Field(..., description="Улица")
-    house_number: str = Field(..., description="Номер дома")
-    apartment_number: str = Field(..., description="Номер квартиры")
+    house_address: str | None = Field(None, description="Адрес дома")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
+    monthly_fee: int = Field(0, description="Ежемесячный взнос дома, ₽")
     amount_due: int = Field(..., description="Сумма к оплате за текущий месяц, ₽")
     treasury: int = Field(..., description="Общая казна дома, ₽")
 
@@ -103,6 +138,7 @@ class BudgetItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(..., description="Идентификатор услуги")
+    house_id: int = Field(..., description="Идентификатор дома")
     name: str = Field(..., description="Название услуги")
     cost_price: int = Field(..., description="Себестоимость, ₽")
     margin: int = Field(..., description="Маржа подрядчика, ₽")
@@ -111,6 +147,7 @@ class BudgetItemResponse(BaseModel):
 
 
 class PaymentCreate(BaseModel):
+    house_id: int = Field(..., description="Идентификатор дома")
     apartment_number: str = Field(..., description="Номер квартиры", examples=["4"])
     amount: int = Field(..., gt=0, description="Сумма платежа, ₽", examples=[5000])
     paid_at: date | None = Field(None, description="Дата платежа (по умолчанию — сегодня)")
@@ -120,6 +157,7 @@ class PaymentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(..., description="Идентификатор платежа")
+    house_id: int = Field(..., description="Идентификатор дома")
     apartment_number: str = Field(..., description="Номер квартиры")
     amount: int = Field(..., description="Сумма платежа, ₽")
     paid_at: date = Field(..., description="Дата платежа")
@@ -127,6 +165,7 @@ class PaymentResponse(BaseModel):
 
 
 class WorkCreate(BaseModel):
+    house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Название работы", examples=["Замена ламп в подъезде"])
     planned_date: date = Field(..., description="Плановая дата")
     cost: int = Field(..., ge=0, description="Стоимость, ₽", examples=[1500])
@@ -137,6 +176,7 @@ class WorkResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(..., description="Идентификатор работы")
+    house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Название работы")
     planned_date: date = Field(..., description="Плановая дата")
     cost: int = Field(..., description="Стоимость, ₽")
@@ -163,7 +203,7 @@ class RequestUpdate(BaseModel):
 class RequestResponse(BaseModel):
     id: int = Field(..., description="Идентификатор заявки")
     fio: str = Field(..., description="ФИО жильца")
-    apartment_number: str = Field(..., description="Номер квартиры")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
     category: str = Field(..., description="Категория проблемы")
     request_type: str = Field(..., description="Тип: emergency или planned")
     description: str = Field(..., description="Описание проблемы")
@@ -179,3 +219,50 @@ class BotRequest(BaseModel):
 
 class BotResponse(BaseModel):
     answer: str = Field(..., description="Ответ бота")
+
+
+class ExecutorCreate(BaseModel):
+    house_id: int = Field(..., description="Идентификатор дома")
+    fio: str = Field(..., description="ФИО исполнителя", examples=["Петров Пётр Петрович"])
+    phone: str | None = Field(None, description="Телефон", examples=["+7 900 000-00-00"])
+    specialization: Literal["Сантехника", "Электрика", "Прочее"] = Field("Прочее", description="Специализация")
+    status: Literal["active", "inactive"] = Field("active", description="Статус: active или inactive")
+
+
+class ExecutorUpdate(BaseModel):
+    fio: str | None = Field(None, description="ФИО исполнителя")
+    phone: str | None = Field(None, description="Телефон")
+    specialization: Literal["Сантехника", "Электрика", "Прочее"] | None = Field(None, description="Специализация")
+    status: Literal["active", "inactive"] | None = Field(None, description="Статус: active или inactive")
+
+
+class ExecutorResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(..., description="Идентификатор исполнителя")
+    house_id: int = Field(..., description="Идентификатор дома")
+    fio: str = Field(..., description="ФИО исполнителя")
+    phone: str | None = Field(None, description="Телефон")
+    specialization: str = Field(..., description="Специализация")
+    status: str = Field(..., description="Статус: active или inactive")
+    created_at: datetime = Field(..., description="Дата добавления")
+
+
+class NotificationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(..., description="Идентификатор уведомления")
+    title: str = Field(..., description="Заголовок")
+    body: str = Field(..., description="Текст уведомления")
+    type: str = Field(..., description="Тип: info, request, payment, announcement")
+    is_read: bool = Field(..., description="Прочитано ли уведомление")
+    created_at: datetime = Field(..., description="Дата создания")
+
+
+class UnreadCount(BaseModel):
+    count: int = Field(..., description="Количество непрочитанных уведомлений")
+
+
+class PayRequest(BaseModel):
+    amount: int | None = Field(None, gt=0, description="Сумма к оплате, ₽ (по умолчанию — текущая задолженность)")
+

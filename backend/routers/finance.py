@@ -1,21 +1,21 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import BudgetItem, User
+from database.models import BudgetItem, House, Payment, User
 from utils.finance import (
-    APARTMENTS_COUNT,
-    MARGIN_PERCENT,
-    MONTHLY_FEE,
     amount_due,
     total_expenses,
     total_income,
     treasury,
 )
+from utils.notifications import notify, notify_admins
 from utils.report import build_finance_report
-from utils.schemas import BudgetItemResponse, FinanceSummary, PersonalFinance
-from utils.security import get_current_admin, get_current_user
+from utils.schemas import BudgetItemResponse, FinanceSummary, PaymentResponse, PayRequest, PersonalFinance
+from utils.security import get_current_admin, get_current_user, resolve_house_id
 
 router = APIRouter(tags=["Финансы"])
 
@@ -30,15 +30,117 @@ async def my_finance(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PersonalFinance:
+    house = current_user.house
+    house_id = current_user.house_id
     return PersonalFinance(
         fio=current_user.fio,
-        city=current_user.city,
-        street=current_user.street,
-        house_number=current_user.house_number,
+        house_address=current_user.house_address,
         apartment_number=current_user.apartment_number,
-        amount_due=await amount_due(db, current_user.apartment_number),
-        treasury=await treasury(db),
+        monthly_fee=house.monthly_fee if house else 0,
+        amount_due=(
+            await amount_due(db, house_id, current_user.apartment_number, house.monthly_fee)
+            if house_id and house
+            else 0
+        ),
+        treasury=await treasury(db, house_id) if house_id else 0,
     )
+
+
+@router.get(
+    "/me/services",
+    response_model=list[BudgetItemResponse],
+    summary="Услуги дома жильца",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
+)
+async def my_services(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[BudgetItem]:
+    if current_user.house_id is None:
+        return []
+    result = await db.execute(
+        select(BudgetItem).where(BudgetItem.house_id == current_user.house_id).order_by(BudgetItem.id)
+    )
+    return list(result.scalars().all())
+
+
+@router.get(
+    "/me/payments",
+    response_model=list[PaymentResponse],
+    summary="История моих платежей",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
+)
+async def my_payments(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[Payment]:
+    if current_user.house_id is None or not current_user.apartment_number:
+        return []
+    result = await db.execute(
+        select(Payment)
+        .where(
+            Payment.house_id == current_user.house_id,
+            Payment.apartment_number == current_user.apartment_number,
+        )
+        .order_by(Payment.paid_at.desc(), Payment.id.desc())
+    )
+    return list(result.scalars().all())
+
+
+@router.post(
+    "/me/pay",
+    response_model=PaymentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Оплатить услуги (взнос) со стороны жильца",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "Нет задолженности или жилец не привязан к квартире"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"},
+    },
+)
+async def pay_services(
+    payload: PayRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Payment:
+    if current_user.house_id is None or not current_user.apartment_number:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Пользователь не привязан к квартире",
+        )
+    house = current_user.house
+    due = await amount_due(
+        db, current_user.house_id, current_user.apartment_number, house.monthly_fee
+    )
+    amount = payload.amount or due
+    if amount <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Задолженность отсутствует",
+        )
+    payment = Payment(
+        house_id=current_user.house_id,
+        apartment_number=current_user.apartment_number,
+        amount=amount,
+        paid_at=date.today(),
+        created_by=current_user.id,
+    )
+    db.add(payment)
+    await notify(
+        db,
+        current_user.id,
+        "Платёж принят",
+        f"Оплата услуг на сумму {amount} ₽ по кв. {current_user.apartment_number} зачислена.",
+        "payment",
+    )
+    await notify_admins(
+        db,
+        "Новый платёж жильца",
+        f"{current_user.fio}, кв. {current_user.apartment_number}: оплачено {amount} ₽.",
+        "payment",
+    )
+    await db.commit()
+    await db.refresh(payment)
+    return payment
 
 
 @router.get(
@@ -48,17 +150,21 @@ async def my_finance(
     responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
 )
 async def finance_summary(
-    _: User = Depends(get_current_user),
+    house_id: int = Depends(resolve_house_id),
+    _: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> FinanceSummary:
+    house = await db.get(House, house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
     return FinanceSummary(
-        treasury=await treasury(db),
-        monthly_fee=MONTHLY_FEE,
-        apartments_count=APARTMENTS_COUNT,
-        margin_percent=MARGIN_PERCENT,
-        expected_monthly_income=MONTHLY_FEE * APARTMENTS_COUNT,
-        income_total=await total_income(db),
-        expense_total=await total_expenses(db),
+        treasury=await treasury(db, house_id),
+        monthly_fee=house.monthly_fee,
+        apartments_count=house.apartments_count,
+        margin_percent=house.margin_percent,
+        expected_monthly_income=house.monthly_fee * house.apartments_count,
+        income_total=await total_income(db, house_id),
+        expense_total=await total_expenses(db, house_id),
     )
 
 
@@ -69,10 +175,13 @@ async def finance_summary(
     responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
 )
 async def list_items(
-    _: User = Depends(get_current_user),
+    house_id: int = Depends(resolve_house_id),
+    _: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> list[BudgetItem]:
-    result = await db.execute(select(BudgetItem).order_by(BudgetItem.id))
+    result = await db.execute(
+        select(BudgetItem).where(BudgetItem.house_id == house_id).order_by(BudgetItem.id)
+    )
     return list(result.scalars().all())
 
 
@@ -87,7 +196,7 @@ async def list_items(
 )
 async def get_item(
     item_id: int,
-    _: User = Depends(get_current_user),
+    _: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> BudgetItem:
     result = await db.execute(select(BudgetItem).where(BudgetItem.id == item_id))
@@ -107,18 +216,24 @@ async def get_item(
     },
 )
 async def finance_report(
+    house_id: int = Depends(resolve_house_id),
     _: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    result = await db.execute(select(BudgetItem).order_by(BudgetItem.id))
+    house = await db.get(House, house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
+    result = await db.execute(
+        select(BudgetItem).where(BudgetItem.house_id == house_id).order_by(BudgetItem.id)
+    )
     items = [(item.name, item.cost_price, item.margin) for item in result.scalars().all()]
     pdf_bytes = build_finance_report(
-        treasury=await treasury(db),
-        monthly_fee=MONTHLY_FEE,
-        apartments_count=APARTMENTS_COUNT,
-        margin_percent=MARGIN_PERCENT,
-        income_total=await total_income(db),
-        expense_total=await total_expenses(db),
+        treasury=await treasury(db, house_id),
+        monthly_fee=house.monthly_fee,
+        apartments_count=house.apartments_count,
+        margin_percent=house.margin_percent,
+        income_total=await total_income(db, house_id),
+        expense_total=await total_expenses(db, house_id),
         items=items,
     )
     return Response(

@@ -1,0 +1,47 @@
+name: orderinhouse
+
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: orderinhouse-api:latest
+    container_name: orderinhouse_api
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      TZ: Europe/Moscow
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      app:
+        aliases:
+          - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: orderinhouse-web:latest
+    container_name: orderinhouse_web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - app
+
+volumes:
+  uploads:
+
+networks:
+  app:

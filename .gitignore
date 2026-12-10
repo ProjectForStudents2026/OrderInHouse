@@ -8,4 +8,4 @@ __pycache__/
 *.db
 pgdata/
 uploads/
-docker-compose.yml
+.env

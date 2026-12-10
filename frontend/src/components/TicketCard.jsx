@@ -1,9 +1,9 @@
 import { Card, Group, Badge, Text, Divider } from '@mantine/core'
-import { formatDate, ticketColor, ticketTypeLabel } from '../lib/utils.js'
+import { formatDate, requestStatusColor, requestStatusLabel } from '../lib/utils.js'
 
-/* Карточка заявки. У открытой экстренной — красная рамка */
+/* Карточка заявки (данные бэкенда). У открытой экстренной — красная рамка */
 export default function TicketCard({ ticket, addressLabel, children }) {
-  const emergency = ticket.type === 'emergency' && ticket.status !== 'Завершено' && ticket.status !== 'Отклонено'
+  const emergency = ticket.request_type === 'emergency' && ticket.status !== 'done'
 
   return (
     <Card
@@ -14,19 +14,19 @@ export default function TicketCard({ ticket, addressLabel, children }) {
     >
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs">
-          <Badge variant="light" color={ticket.type === 'emergency' ? 'red' : 'gray'}>
-            {ticketTypeLabel(ticket.type)}
+          <Badge variant="light" color={ticket.request_type === 'emergency' ? 'red' : 'gray'}>
+            {ticket.request_type === 'emergency' ? 'Экстренная' : 'Плановая'}
           </Badge>
           <Badge variant="light" color="teal">{ticket.category}</Badge>
         </Group>
-        <Badge color={ticketColor(ticket.status)}>{ticket.status}</Badge>
+        <Badge color={requestStatusColor(ticket.status)}>{requestStatusLabel(ticket.status)}</Badge>
       </Group>
 
       <Text mt="sm">{ticket.description}</Text>
 
       <Text size="xs" c="dimmed" mt="xs">
         {addressLabel ? addressLabel + ' · ' : ''}
-        Кв. {ticket.apartment} · {formatDate(ticket.createdAt)}
+        Кв. {ticket.apartment_number} · {formatDate(ticket.created_at)}
         {ticket.executor ? ' · Исполнитель: ' + ticket.executor : ''}
       </Text>
 

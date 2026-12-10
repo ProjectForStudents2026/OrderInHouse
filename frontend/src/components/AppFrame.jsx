@@ -1,24 +1,25 @@
 import {
   AppShell, Group, NavLink, Drawer, Stack, Text,
-  UnstyledButton, ActionIcon, Tooltip, Box
+  UnstyledButton, Menu
 } from '@mantine/core'
 import { useMediaQuery, useDisclosure } from '@mantine/hooks'
-import { IconLogout, IconDots } from '@tabler/icons-react'
+import { IconLogout, IconDots, IconUserCircle } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
-import { getHouse } from '../lib/db.js'
+import { fileUrl } from '../lib/api.js'
 import Logo from './Logo.jsx'
 import ProfileBlock from './ProfileBlock.jsx'
 import HouseSwitcher, { AddHouseButton } from './HouseSwitcher.jsx'
-import NotificationBell from './NotificationBell.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
+import NotificationsMenu from './NotificationsMenu.jsx'
 
 /* Каркас кабинета: шапка + боковое меню (десктоп) или нижние вкладки (телефон) */
 export default function AppFrame({ sections, value, onChange, children }) {
-  const { user, isAdmin, logout, db } = useApp()
+  const { user, isAdmin, authUser, signOut } = useApp()
   const isMobile = useMediaQuery('(max-width: 48em)')
   const [moreOpened, more] = useDisclosure(false)
 
   /* У жильца в шапке — адрес его собственного дома */
-  const residentHouse = user && !isAdmin ? getHouse(db, user.houseId) : null
+  const residentHouse = user && !isAdmin ? user.houseAddress : null
 
   const visibleSections = isMobile && sections.length > 5
     ? sections.slice(0, 5)
@@ -40,20 +41,47 @@ export default function AppFrame({ sections, value, onChange, children }) {
           <Group gap="md" wrap="nowrap">
             <Logo onClick={() => onChange(sections[0].value)} />
             {residentHouse && (
-              <Text size="sm" c="dimmed" visibleFrom="sm">дом «{residentHouse.address}»</Text>
+              <Text size="sm" c="dimmed" visibleFrom="sm">дом «{residentHouse}»</Text>
             )}
           </Group>
 
-          <Group gap="sm" wrap="nowrap">
-            {isAdmin && <HouseSwitcher />}
-            {isAdmin && <AddHouseButton onAdd={() => onChange('houses')} />}
-            {user && !isAdmin && <NotificationBell />}
-            <Box visibleFrom="sm"><ProfileBlock role={isAdmin ? 'admin' : 'resident'} name={user?.fio} /></Box>
-            <Tooltip label="Выйти">
-              <ActionIcon variant="subtle" size="lg" onClick={logout} aria-label="Выйти">
-                <IconLogout size={20} />
-              </ActionIcon>
-            </Tooltip>
+          <Group gap={6} wrap="nowrap">
+            {isAdmin && (
+              <Group gap={4} wrap="nowrap">
+                <HouseSwitcher />
+                <AddHouseButton onAdd={() => onChange('houses')} />
+              </Group>
+            )}
+            <NotificationsMenu />
+            <ThemeToggle />
+            <Menu position="bottom-end" withArrow shadow="md" width={220}>
+              <Menu.Target>
+                <UnstyledButton aria-label="Профиль">
+                  <ProfileBlock
+                    role={isAdmin ? 'admin' : 'resident'}
+                    name={authUser?.fio}
+                    avatarUrl={authUser?.avatar_url ? fileUrl(authUser.avatar_url) : null}
+                    compact={isMobile}
+                  />
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label truncate>{authUser?.fio || (isAdmin ? 'Администратор УК' : 'Жилец')}</Menu.Label>
+                <Menu.Item
+                  leftSection={<IconUserCircle size={16} />}
+                  onClick={() => onChange('profile')}
+                >
+                  Личный кабинет
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<IconLogout size={16} />}
+                  color="red"
+                  onClick={signOut}
+                >
+                  Выйти
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Group>
       </AppShell.Header>

@@ -7,7 +7,17 @@ export const theme = createTheme({
   defaultRadius: 'md',
   fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   headings: { fontWeight: '700' },
-  colors: {
-    /* Палитра диаграммы расходов (служебные цвета из ТЗ) */
+  defaultGradient: { from: 'teal', to: 'cyan', deg: 135 },
+  cursorType: 'pointer',
+  components: {
+    Card: {
+      defaultProps: { radius: 'lg' }
+    },
+    Button: {
+      defaultProps: { radius: 'md' }
+    },
+    Paper: {
+      defaultProps: { radius: 'lg' }
+    }
   }
 })

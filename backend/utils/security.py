@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, Response, status
+from fastapi import Depends, HTTPException, Query, Response, status
 from fastapi.security import APIKeyCookie
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,3 +72,18 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
     if current_user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Недостаточно прав")
     return current_user
+
+
+async def resolve_house_id(
+    house_id: int | None = Query(None, description="Идентификатор дома (обязателен для администратора)"),
+    current_user: User = Depends(get_current_user),
+) -> int:
+    """Дом, к которому относится запрос: жилец работает со своим домом,
+    администратор обязан явно передать house_id."""
+    if current_user.role == "admin":
+        if house_id is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Не указан дом")
+        return house_id
+    if current_user.house_id is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пользователь не привязан к дому")
+    return current_user.house_id

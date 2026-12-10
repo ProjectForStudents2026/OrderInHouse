@@ -1,48 +1,45 @@
 import { useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, SegmentedControl, Select,
-  Textarea
+  Textarea, Loader, Alert
 } from '@mantine/core'
-import { IconSend } from '@tabler/icons-react'
+import { IconSend, IconAlertTriangle } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { rid, nowISO, TICKET_CATEGORIES } from '../../lib/utils.js'
+import { api } from '../../lib/api.js'
+import { REQUEST_CATEGORIES } from '../../lib/utils.js'
+import { useApi } from '../../lib/useApi.js'
 import TicketCard from '../../components/TicketCard.jsx'
 
-/* Мои заявки (A5, Функция 6, UC-5) */
+/* Мои заявки жильца (данные бэкенда) */
 export default function MyRequests() {
-  const { db, update, user, toast } = useApp()
+  const { toast } = useApp()
+  const { data, loading, error, reload } = useApi('/requests/my')
+
   const [type, setType] = useState('emergency')
-  const [category, setCategory] = useState('Сантехника')
+  const [category, setCategory] = useState(REQUEST_CATEGORIES[0])
   const [description, setDescription] = useState('')
-  const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  const list = db.tickets
-    .filter(t => t.houseId === user.houseId && t.apartment === user.apartment)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const list = data || []
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    if (!description.trim()) { setError('Опишите проблему'); return }
-    setError('')
-    update(d => {
-      d.tickets.push({
-        id: rid(),
-        houseId: user.houseId,
-        apartment: user.apartment,
-        type,
-        category,
-        description: description.trim(),
-        status: 'Отправлено',
-        executor: '',
-        createdAt: nowISO(),
-        completedAt: '',
-        messages: []
-      })
-    })
-    setDescription('')
-    toast(type === 'emergency'
-      ? 'Заявка отправлена, вам перезвонят в течение 5 минут'
-      : 'Заявка отправлена')
+    if (!description.trim()) { setFieldError('Опишите проблему'); return }
+    setFieldError('')
+    setSending(true)
+    try {
+      await api.post('/requests', { category, request_type: type, description: description.trim() })
+      setDescription('')
+      toast(type === 'emergency'
+        ? 'Заявка отправлена, вам перезвонят в течение 5 минут'
+        : 'Заявка отправлена')
+      reload()
+    } catch (err) {
+      setFieldError(err.message)
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -71,9 +68,9 @@ export default function MyRequests() {
 
             <Select
               label="Категория"
-              data={TICKET_CATEGORIES}
+              data={REQUEST_CATEGORIES}
               value={category}
-              onChange={v => setCategory(v || 'Прочее')}
+              onChange={v => setCategory(v || REQUEST_CATEGORIES[0])}
               allowDeselect={false}
             />
 
@@ -86,12 +83,12 @@ export default function MyRequests() {
                 maxLength={1000}
                 minRows={3}
                 autosize
-                error={error || undefined}
+                error={fieldError || undefined}
               />
               <Text size="xs" c="dimmed" ta="right" mt={4}>{description.length}/1000</Text>
             </div>
 
-            <Button type="submit" leftSection={<IconSend size={16} />} style={{ alignSelf: 'flex-start' }}>
+            <Button type="submit" loading={sending} leftSection={<IconSend size={16} />} style={{ alignSelf: 'flex-start' }}>
               Отправить заявку
             </Button>
           </Stack>
@@ -103,7 +100,12 @@ export default function MyRequests() {
           <Text fw={700}>История заявок</Text>
           <Text size="sm" c="dimmed">Всего: {list.length}</Text>
         </Group>
-        {list.length === 0 ? (
+
+        {loading ? (
+          <Group justify="center" py="md"><Loader size="sm" /></Group>
+        ) : error ? (
+          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{error}</Alert>
+        ) : list.length === 0 ? (
           <Text size="sm" c="dimmed">У вас пока нет заявок</Text>
         ) : (
           <Stack gap="sm">

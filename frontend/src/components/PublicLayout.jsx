@@ -2,6 +2,7 @@ import { Box, Container, Group, Button } from '@mantine/core'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import Logo from './Logo.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 
 /* Публичная оболочка: шапка с логотипом и центрированная область (A4) */
 export default function PublicLayout({ children, size = 'md' }) {
@@ -11,20 +12,23 @@ export default function PublicLayout({ children, size = 'md' }) {
 
   return (
     <Box mih="100vh">
-      <Box bg="white" style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}>
+      <Box bg="var(--mantine-color-body)" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
         <Container size="lg">
           <Group h={60} justify="space-between" wrap="nowrap">
             <Logo onClick={() => setView('landing')} />
-            {cabinetView && (
-              <Button
-                size="sm"
-                variant="light"
-                rightSection={<IconArrowRight size={16} />}
-                onClick={() => setView(cabinetView)}
-              >
-                Перейти в кабинет
-              </Button>
-            )}
+            <Group gap="xs" wrap="nowrap">
+              {cabinetView && (
+                <Button
+                  size="sm"
+                  variant="light"
+                  rightSection={<IconArrowRight size={16} />}
+                  onClick={() => setView(cabinetView)}
+                >
+                  Перейти в кабинет
+                </Button>
+              )}
+              <ThemeToggle />
+            </Group>
           </Group>
         </Container>
       </Box>

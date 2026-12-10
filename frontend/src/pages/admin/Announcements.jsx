@@ -1,23 +1,27 @@
 import { useState } from 'react'
-import { Stack, Card, Group, Text, Title, Button, TextInput, Textarea, Checkbox, Badge } from '@mantine/core'
-import { IconSpeakerphone } from '@tabler/icons-react'
+import { Stack, Card, Group, Text, Title, Button, TextInput, Textarea, Loader, Alert } from '@mantine/core'
+import { IconSpeakerphone, IconAlertTriangle } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { today, rid, formatDate } from '../../lib/utils.js'
-import { getHouse } from '../../lib/db.js'
+import { formatDate } from '../../lib/utils.js'
+import { api } from '../../lib/api.js'
+import { useApi } from '../../lib/useApi.js'
 
-/* Объявления дома / для всех домов (A6) */
+/* Объявления дома — данные бэкенда */
 export default function Announcements() {
-  const { db, update, toast, activeHouseId } = useApp()
-  const house = getHouse(db, activeHouseId)
+  const { toast, activeHouseId, activeHouse } = useApp()
+  const { data, loading, error, reload } = useApi(
+    `/announcements?house_id=${activeHouseId}`,
+    !!activeHouseId
+  )
 
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
-  const [allHouses, setAllHouses] = useState(false)
   const [errors, setErrors] = useState({})
+  const [sending, setSending] = useState(false)
 
-  const list = [...db.announcements].sort((a, b) => b.date.localeCompare(a.date))
+  const list = data || []
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     const err = {}
     if (!title.trim()) err.title = 'Укажите заголовок'
@@ -25,32 +29,28 @@ export default function Announcements() {
     setErrors(err)
     if (Object.keys(err).length) return
 
-    const houseId = allHouses ? null : activeHouseId
-    update(d => {
-      d.announcements.push({
-        id: rid(), houseId, title: title.trim(), text: text.trim(),
-        date: today(), type: 'info'
+    setSending(true)
+    try {
+      await api.post('/announcements', {
+        house_id: activeHouseId,
+        title: title.trim(),
+        body: text.trim()
       })
-      // объявление «во все дома» уведомляет каждого одобренного жильца (B7)
-      const targets = d.residents.filter(r => r.status === 'approved' && (houseId === null || r.houseId === houseId))
-      targets.forEach(r => {
-        d.notifications.push({ id: rid(), residentId: r.id, text: title.trim(), date: today(), read: false })
-      })
-    })
-    setTitle(''); setText(''); setAllHouses(false); setErrors({})
-    toast(allHouses ? 'Объявление отправлено во все дома' : 'Объявление опубликовано')
-  }
-
-  function houseLabel(houseId) {
-    if (houseId === null) return 'Все дома'
-    return getHouse(db, houseId)?.address || '—'
+      setTitle(''); setText(''); setErrors({})
+      toast('Объявление опубликовано')
+      reload()
+    } catch (e2) {
+      toast(e2.message, 'err')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
     <Stack gap="lg">
       <Stack gap={2}>
         <Title order={2}>Объявления</Title>
-        <Text size="sm" c="dimmed">Новости для текущего дома или сразу для всех</Text>
+        <Text size="sm" c="dimmed">{activeHouse?.address} · новости дома для жильцов</Text>
       </Stack>
 
       <Card withBorder radius="md" padding="lg">
@@ -77,14 +77,8 @@ export default function Announcements() {
               withAsterisk
               aria-label="Текст объявления"
             />
-            <Checkbox
-              checked={allHouses}
-              onChange={e => setAllHouses(e.currentTarget.checked)}
-              label="Во все дома"
-              aria-label="Опубликовать во все дома"
-            />
             <Group justify="flex-end">
-              <Button type="submit" leftSection={<IconSpeakerphone size={16} />}>Опубликовать</Button>
+              <Button type="submit" loading={sending} leftSection={<IconSpeakerphone size={16} />}>Опубликовать</Button>
             </Group>
           </Stack>
         </form>
@@ -92,22 +86,19 @@ export default function Announcements() {
 
       <Card withBorder radius="md" padding="lg">
         <Text fw={700} mb="md">Все объявления</Text>
-        {list.length === 0 ? (
+        {loading ? (
+          <Group justify="center" py="md"><Loader size="sm" /></Group>
+        ) : error ? (
+          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{error}</Alert>
+        ) : list.length === 0 ? (
           <Text c="dimmed" ta="center" py="md">Объявлений пока нет</Text>
         ) : (
           <Stack gap="sm">
             {list.map(a => (
               <Card key={a.id} withBorder radius="md" padding="md">
-                <Group justify="space-between" wrap="nowrap" align="flex-start">
-                  <Text fw={700}>{a.title}</Text>
-                  <Group gap="xs">
-                    {a.houseId === null
-                      ? <Badge color="gray" variant="light">Для всех домов</Badge>
-                      : <Badge color="teal" variant="light">{houseLabel(a.houseId)}</Badge>}
-                  </Group>
-                </Group>
-                <Text size="sm" mt="xs">{a.text}</Text>
-                <Text size="xs" c="dimmed" mt="xs">{formatDate(a.date)}</Text>
+                <Text fw={700}>{a.title}</Text>
+                <Text size="sm" mt="xs">{a.body}</Text>
+                <Text size="xs" c="dimmed" mt="xs">{formatDate(a.created_at)}</Text>
               </Card>
             ))}
           </Stack>

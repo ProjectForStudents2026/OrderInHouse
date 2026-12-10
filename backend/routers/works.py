@@ -3,9 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import User, Work
+from database.models import Work
 from utils.schemas import WorkResponse
-from utils.security import get_current_user
+from utils.security import resolve_house_id
 
 router = APIRouter(prefix="/works", tags=["Работы"])
 
@@ -17,10 +17,12 @@ router = APIRouter(prefix="/works", tags=["Работы"])
     responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
 )
 async def list_works(
-    _: User = Depends(get_current_user),
+    house_id: int = Depends(resolve_house_id),
     db: AsyncSession = Depends(get_db),
 ) -> list[Work]:
     result = await db.execute(
-        select(Work).order_by(Work.planned_date.desc(), Work.id.desc())
+        select(Work)
+        .where(Work.house_id == house_id)
+        .order_by(Work.planned_date.desc(), Work.id.desc())
     )
     return list(result.scalars().all())

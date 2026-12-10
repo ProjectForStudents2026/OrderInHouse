@@ -1,12 +1,20 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import User, UserPhoto
+from database.models import House, User, UserPhoto
 from utils.files import save_photo
+from utils.finance import (
+    DEFAULT_APARTMENTS_COUNT,
+    DEFAULT_MARGIN_PERCENT,
+    DEFAULT_MONTHLY_FEE,
+    add_default_services,
+    build_address,
+)
+from utils.notifications import notify_admins
 from utils.schemas import LoginRequest, RegisterRequest, UserResponse
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
@@ -17,7 +25,7 @@ router = APIRouter(prefix="/auth", tags=["Авторизация"])
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Регистрация пользователя",
+    summary="Регистрация жильца",
     responses={
         status.HTTP_409_CONFLICT: {"description": "Логин уже занят"},
         status.HTTP_400_BAD_REQUEST: {"description": "Загруженный файл не является изображением"},
@@ -28,16 +36,39 @@ async def register(
     photos: Annotated[list[UploadFile], File(description="Фото документов, подтверждающих личность")],
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    if not photos:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Приложите фото документа, подтверждающего личность",
+        )
+
     result = await db.execute(select(User).where(User.username == form.username))
     if result.scalar_one_or_none() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Логин уже занят")
+
+    # Дом определяется по адресу: если такого дома ещё нет — создаём его с настройками по умолчанию.
+    address = build_address(form.city, form.street, form.house_number)
+    house_result = await db.execute(select(House).where(func.lower(House.address) == address.lower()))
+    house = house_result.scalar_one_or_none()
+    if house is None:
+        house = House(
+            address=address,
+            apartments_count=DEFAULT_APARTMENTS_COUNT,
+            monthly_fee=DEFAULT_MONTHLY_FEE,
+            margin_percent=DEFAULT_MARGIN_PERCENT,
+        )
+        db.add(house)
+        await db.flush()
+        await add_default_services(db, house.id)
+
     user = User(
         username=form.username,
         hashed_password=hash_password(form.password),
+        role="resident",
         fio=form.fio,
-        city=form.city,
-        street=form.street,
-        house_number=form.house_number,
+        phone=form.phone.strip(),
+        email=form.email.strip(),
+        house_id=house.id,
         entrance=form.entrance,
         apartment_number=form.apartment_number,
         floor=form.floor,
@@ -46,6 +77,12 @@ async def register(
     for photo in photos:
         user.photos.append(UserPhoto(filename=await save_photo(photo)))
     db.add(user)
+    await notify_admins(
+        db,
+        "Новая заявка на регистрацию",
+        f"{form.fio} (логин {form.username}, кв. {form.apartment_number}) ожидает подтверждения.",
+        "info",
+    )
     await db.commit()
     await db.refresh(user)
     return user

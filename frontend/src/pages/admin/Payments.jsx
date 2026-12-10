@@ -1,58 +1,71 @@
 import { useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, Select, NumberInput,
-  SimpleGrid, Table
+  SimpleGrid, Table, Loader, Alert
 } from '@mantine/core'
+import { IconAlertTriangle } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { money, rubToKop, kopToRub, curMonth, monthName, today, rid } from '../../lib/utils.js'
-import { treasury, houseApartments, getHouse } from '../../lib/db.js'
+import { rub, curMonth, monthName, today, formatDate } from '../../lib/utils.js'
+import { api } from '../../lib/api.js'
+import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
 
-/* Платежи текущего дома (A6) */
+/* Платежи дома — данные бэкенда */
 export default function Payments() {
-  const { db, update, toast, activeHouseId } = useApp()
+  const { toast, activeHouseId, activeHouse } = useApp()
+  const q = activeHouseId ? `?house_id=${activeHouseId}` : ''
+  const on = !!activeHouseId
 
-  const house = getHouse(db, activeHouseId)
-  const apartments = houseApartments(house)
-  const housePayments = db.payments.filter(p => p.houseId === activeHouseId)
+  const { data: payments, loading: loadingP, error: errorP, reload } = useApi(`/admin/payments${q}`, on)
+  const { data: residents } = useApi(`/admin/residents${q}`, on)
+  const { data: summary } = useApi(`/finance/summary${q}`, on)
 
-  const [apartment, setApartment] = useState(apartments[0] || '1')
-  const [amount, setAmount] = useState(kopToRub(house?.monthlyFee || 0))
-  const [month, setMonth] = useState(curMonth())
+  const apartments = [...new Set((residents || []).map(r => r.apartment_number))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 
+  const [apartment, setApartment] = useState('')
+  const [amount, setAmount] = useState(summary?.monthly_fee || 5000)
+  const [paidAt, setPaidAt] = useState(today())
+  const [sending, setSending] = useState(false)
+
+  const list = payments || []
   const m = curMonth()
-  const monthOptions = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i)
-    return d.toISOString().slice(0, 7)
-  })
-  const total = housePayments.reduce((s, p) => s + p.amount, 0)
-  const paidCount = new Set(housePayments.filter(p => p.month === m).map(p => p.apartment)).size
+  const total = list.reduce((s, p) => s + p.amount, 0)
+  const paidCount = new Set(list.filter(p => (p.paid_at || '').slice(0, 7) === m).map(p => p.apartment_number)).size
+  const history = [...list].sort((a, b) => (b.paid_at || '').localeCompare(a.paid_at || ''))
 
-  const history = [...housePayments].sort((a, b) => b.date.localeCompare(a.date))
-
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    const kop = rubToKop(amount)
-    if (kop <= 0) { toast('Введите сумму платежа', 'err'); return }
-    if (!/^\d{4}-\d{2}$/.test(month)) { toast('Месяц укажите в формате ГГГГ-ММ', 'err'); return }
-
-    update(d => {
-      d.payments.push({ id: rid(), houseId: activeHouseId, apartment, amount: kop, month, date: today() })
-    })
-    toast('Платёж внесён. Казна дома: ' + money(treasury(db, activeHouseId) + kop))
+    if (!apartment) { toast('Выберите квартиру', 'err'); return }
+    if (!(Number(amount) > 0)) { toast('Введите сумму платежа', 'err'); return }
+    setSending(true)
+    try {
+      await api.post('/admin/payments', {
+        house_id: activeHouseId,
+        apartment_number: apartment,
+        amount: Number(amount),
+        paid_at: paidAt
+      })
+      toast('Платёж внесён')
+      reload()
+    } catch (err) {
+      toast(err.message, 'err')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
     <Stack gap="lg">
       <Stack gap={2}>
-        <Title order={2}>Платежи · {house?.address}</Title>
-        <Text size="sm" c="dimmed">Внесение взносов и история поступлений</Text>
+        <Title order={2}>Платежи</Title>
+        <Text size="sm" c="dimmed">{activeHouse?.address} · внесение взносов и история поступлений</Text>
       </Stack>
 
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        <Stat label="Казна дома" value={money(treasury(db, activeHouseId))} color="teal" />
-        <Stat label="Всего внесено" value={money(total)} color="blue" />
-        <Stat label={`Оплатили за ${monthName(m)}`} value={`${paidCount} / ${house?.apartments || 0}`} hint="квартир" />
+        <Stat label="Казна дома" value={rub(summary?.treasury || 0)} color="teal" />
+        <Stat label="Всего внесено" value={rub(total)} color="blue" />
+        <Stat label={`Оплатили за ${monthName(m)}`} value={`${paidCount} / ${summary?.apartments_count || 0}`} hint="квартир" />
       </SimpleGrid>
 
       <Card withBorder radius="md" padding="lg">
@@ -64,10 +77,11 @@ export default function Payments() {
               label="Квартира"
               data={apartments.map(a => ({ value: a, label: 'Кв. ' + a }))}
               value={apartment}
-              onChange={v => v && setApartment(v)}
+              onChange={v => setApartment(v || '')}
+              placeholder="Выберите квартиру"
               allowDeselect={false}
               searchable
-              w={160}
+              w={180}
               aria-label="Квартира"
             />
             <NumberInput
@@ -78,23 +92,32 @@ export default function Payments() {
               w={160}
               aria-label="Сумма платежа"
             />
-            <Select
-              label="Месяц"
-              data={monthOptions.map(mo => ({ value: mo, label: monthName(mo) }))}
-              value={month}
-              onChange={v => v && setMonth(v)}
-              allowDeselect={false}
-              w={180}
-              aria-label="Месяц"
-            />
-            <Button type="submit">Внести платёж</Button>
+            <div>
+              <Text size="sm" fw={500} mb={6}>Дата</Text>
+              <input
+                type="date"
+                value={paidAt}
+                onChange={e => setPaidAt(e.target.value)}
+                aria-label="Дата платежа"
+                style={{
+                  height: 36, padding: '0 10px', borderRadius: 4,
+                  border: '1px solid var(--mantine-color-default-border)',
+                  background: 'var(--mantine-color-body)', color: 'inherit'
+                }}
+              />
+            </div>
+            <Button type="submit" loading={sending}>Внести платёж</Button>
           </Group>
         </form>
       </Card>
 
       <Card withBorder radius="md" padding="lg">
         <Text fw={700} mb="md">История платежей</Text>
-        {history.length === 0 ? (
+        {loadingP ? (
+          <Group justify="center" py="md"><Loader size="sm" /></Group>
+        ) : errorP ? (
+          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{errorP}</Alert>
+        ) : history.length === 0 ? (
           <Text c="dimmed" ta="center" py="md">Платежей пока нет</Text>
         ) : (
           <Table highlightOnHover verticalSpacing="sm">
@@ -102,17 +125,15 @@ export default function Payments() {
               <Table.Tr>
                 <Table.Th>Дата</Table.Th>
                 <Table.Th>Квартира</Table.Th>
-                <Table.Th>Месяц</Table.Th>
                 <Table.Th ta="right">Сумма</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {history.map(p => (
                 <Table.Tr key={p.id}>
-                  <Table.Td>{p.date}</Table.Td>
-                  <Table.Td>Кв. {p.apartment}</Table.Td>
-                  <Table.Td>{monthName(p.month)}</Table.Td>
-                  <Table.Td ta="right" fw={600}>{money(p.amount)}</Table.Td>
+                  <Table.Td>{formatDate(p.paid_at)}</Table.Td>
+                  <Table.Td>Кв. {p.apartment_number}</Table.Td>
+                  <Table.Td ta="right" fw={600}>{rub(p.amount)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

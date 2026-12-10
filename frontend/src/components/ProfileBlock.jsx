@@ -1,22 +1,30 @@
-import { Group, ThemeIcon, Text, Badge } from '@mantine/core'
+import { Group, Avatar, Text, Badge } from '@mantine/core'
 import { IconUser, IconBuildingSkyscraper } from '@tabler/icons-react'
 
-/* Блок профиля: аватар, первое слово ФИО (обрезка), значок роли */
-export default function ProfileBlock({ role, name }) {
+/* Блок профиля: аватар, ФИО и значок роли */
+export default function ProfileBlock({ role, name, avatarUrl, compact = false }) {
   const isAdmin = role === 'admin'
-  const first = isAdmin ? 'Администратор' : (name || '').split(' ')[0]
+  const title = (name || '').trim() || (isAdmin ? 'Администратор' : 'Жилец')
 
   return (
     <Group gap="xs" wrap="nowrap">
-      <ThemeIcon radius="xl" variant="light" size={34}>
+      <Avatar
+        radius="xl"
+        size={34}
+        variant="light"
+        color={isAdmin ? 'grape' : 'teal'}
+        src={avatarUrl || undefined}
+      >
         {isAdmin ? <IconBuildingSkyscraper size={18} /> : <IconUser size={18} />}
-      </ThemeIcon>
-      <div style={{ maxWidth: 140, overflow: 'hidden' }}>
-        <Text size="sm" fw={600} truncate style={{ maxWidth: 140 }}>{first}</Text>
-        <Badge size="xs" variant="light" color={isAdmin ? 'grape' : 'teal'}>
-          {isAdmin ? 'УК' : 'Жилец'}
-        </Badge>
-      </div>
+      </Avatar>
+      {!compact && (
+        <div style={{ maxWidth: 160, overflow: 'hidden' }}>
+          <Text size="sm" fw={600} truncate style={{ maxWidth: 160 }}>{title}</Text>
+          <Badge size="xs" variant="light" color={isAdmin ? 'grape' : 'teal'}>
+            {isAdmin ? 'Администратор УК' : 'Жилец'}
+          </Badge>
+        </div>
+      )}
     </Group>
   )
 }

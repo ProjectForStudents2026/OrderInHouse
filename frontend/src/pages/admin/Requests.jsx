@@ -1,52 +1,59 @@
 import { useState } from 'react'
-import { Stack, Card, Group, Text, Title, Select, Button, SegmentedControl } from '@mantine/core'
+import { Stack, Card, Group, Text, Title, Select, Button, SegmentedControl, Loader, Alert } from '@mantine/core'
+import { IconAlertTriangle, IconUserCheck } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { getHouse } from '../../lib/db.js'
-import { TICKET_STATUSES } from '../../lib/utils.js'
+import { api } from '../../lib/api.js'
+import { useApi } from '../../lib/useApi.js'
 import TicketCard from '../../components/TicketCard.jsx'
 
-/* Обработка заявок жильцов (A6) */
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Все' },
+  { value: 'sent', label: 'Отправлено' },
+  { value: 'in_progress', label: 'В работе' },
+  { value: 'done', label: 'Завершено' }
+]
+
+/* Обработка заявок жильцов дома — данные бэкенда */
 export default function Requests() {
-  const { db, update, toast } = useApp()
+  const { toast, activeHouseId } = useApp()
+  const { data, loading, error, reload } = useApi(
+    `/admin/requests?house_id=${activeHouseId}`,
+    !!activeHouseId
+  )
+  const { data: executors } = useApi(
+    `/admin/executors?house_id=${activeHouseId}`,
+    !!activeHouseId
+  )
 
   const [status, setStatus] = useState('all')
-  const [houseFilter, setHouseFilter] = useState('all')
 
-  const fioFor = (houseId, apartment) => {
-    const r = db.residents.find(x => x.houseId === houseId && x.apartment === apartment)
-    return r ? r.fio : '—'
-  }
+  const activeExecutors = (executors || []).filter(e => e.status === 'active')
+  const executorOptions = activeExecutors.map(e => ({
+    value: e.fio,
+    label: e.specialization && e.specialization !== 'Прочее'
+      ? `${e.fio} · ${e.specialization}`
+      : e.fio
+  }))
 
-  const emergencyOpen = t => t.type === 'emergency' && t.status !== 'Завершено' && t.status !== 'Отклонено'
+  const emergencyOpen = t => t.request_type === 'emergency' && t.status !== 'done'
 
-  const rows = db.tickets
-    .filter(t => houseFilter === 'all' || t.houseId === houseFilter)
+  const rows = (data || [])
     .filter(t => status === 'all' || t.status === status)
     .sort((a, b) => {
       const ea = emergencyOpen(a) ? 0 : 1
       const eb = emergencyOpen(b) ? 0 : 1
       if (ea !== eb) return ea - eb
-      return b.createdAt.localeCompare(a.createdAt)
+      return (b.created_at || '').localeCompare(a.created_at || '')
     })
 
-  function setTicketStatus(id, next) {
-    update(d => {
-      const t = d.tickets.find(x => x.id === id)
-      if (!t) return
-      t.status = next
-      t.completedAt = next === 'Завершено' ? new Date().toISOString().slice(0, 16) : ''
-    })
-    toast('Статус заявки обновлён')
-  }
-
-  function assignExecutor(id, executor) {
-    update(d => {
-      const t = d.tickets.find(x => x.id === id)
-      if (!t) return
-      t.executor = executor
-      if (t.status === 'Отправлено') t.status = 'В работе'
-    })
-    toast('Исполнитель назначен')
+  async function patch(id, body, message) {
+    try {
+      await api.patch(`/admin/requests/${id}`, body)
+      toast(message)
+      reload()
+    } catch (err) {
+      toast(err.message, 'err')
+    }
   }
 
   return (
@@ -56,66 +63,66 @@ export default function Requests() {
         <Text size="sm" c="dimmed">Открытые экстренные — первыми</Text>
       </Stack>
 
-      <Group gap="md" wrap="wrap">
-        <SegmentedControl
-          value={status}
-          onChange={setStatus}
-          data={[
-            { value: 'all', label: 'Все' },
-            ...TICKET_STATUSES.map(s => ({ value: s, label: s }))
-          ]}
-        />
-        <Select
-          label="Дом"
-          data={[{ value: 'all', label: 'Все дома' }, ...db.houses.map(h => ({ value: h.id, label: h.address }))]}
-          value={houseFilter}
-          onChange={v => v && setHouseFilter(v)}
-          allowDeselect={false}
-          w={220}
-          aria-label="Фильтр по дому"
-        />
-      </Group>
+      <SegmentedControl value={status} onChange={setStatus} data={STATUS_OPTIONS} />
 
-      {rows.length === 0 ? (
+      {loading ? (
+        <Group justify="center" py="xl"><Loader /></Group>
+      ) : error ? (
+        <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{error}</Alert>
+      ) : rows.length === 0 ? (
         <Card withBorder radius="md" padding="xl">
           <Text c="dimmed" ta="center">Заявок пока нет</Text>
         </Card>
       ) : (
         <Stack gap="sm">
-          {rows.map(t => {
-            const house = getHouse(db, t.houseId)
-            return (
-              <TicketCard
-                key={t.id}
-                ticket={t}
-                addressLabel={`${house?.address} · ${fioFor(t.houseId, t.apartment)}`}
-              >
-                <Group justify="space-between" wrap="wrap" gap="sm">
-                  <Select
-                    label="Исполнитель"
-                    data={db.contractors.map(c => ({ value: c.name, label: c.name }))}
-                    value={t.executor || null}
-                    onChange={v => v && assignExecutor(t.id, v)}
-                    placeholder="Не назначен"
-                    clearable={false}
-                    searchable
-                    w={240}
-                    aria-label="Исполнитель"
-                  />
-                  <Group gap="xs">
-                    {t.status === 'Отправлено' && (
-                      <Button size="sm" onClick={() => setTicketStatus(t.id, 'В работе')}>Взять в работу</Button>
-                    )}
-                    {t.status === 'В работе' && (
-                      <Button size="sm" color="teal" onClick={() => setTicketStatus(t.id, 'Завершено')}>Завершить</Button>
-                    )}
-                  </Group>
+          {rows.map(t => (
+            <TicketCard key={t.id} ticket={t} addressLabel={t.fio}>
+              <Group justify="space-between" wrap="wrap" gap="sm" align="flex-end">
+                <ExecutorField
+                  value={t.executor}
+                  options={executorOptions}
+                  onSave={v => patch(t.id, { executor: v }, 'Исполнитель назначен')}
+                />
+                <Group gap="xs">
+                  {t.status === 'sent' && (
+                    <Button size="sm" onClick={() => patch(t.id, { status: 'in_progress' }, 'Заявка взята в работу')}>
+                      Взять в работу
+                    </Button>
+                  )}
+                  {t.status === 'in_progress' && (
+                    <Button size="sm" color="teal" onClick={() => patch(t.id, { status: 'done' }, 'Заявка завершена')}>
+                      Завершить
+                    </Button>
+                  )}
                 </Group>
-              </TicketCard>
-            )
-          })}
+              </Group>
+            </TicketCard>
+          ))}
         </Stack>
       )}
     </Stack>
+  )
+}
+
+/* Назначение исполнителя из справочника: выбор сохраняется сразу */
+function ExecutorField({ value, options, onSave }) {
+  const data = value && !options.some(o => o.value === value)
+    ? [{ value, label: `${value} (вне справочника)` }, ...options]
+    : options
+
+  return (
+    <Select
+      label="Исполнитель"
+      placeholder="Не назначен"
+      data={data}
+      value={value || null}
+      onChange={v => { if (v && v !== (value || '')) onSave(v) }}
+      searchable
+      clearable
+      nothingFoundMessage="Нет исполнителей — добавьте во вкладке «Исполнители»"
+      leftSection={<IconUserCheck size={16} />}
+      w={280}
+      aria-label="Исполнитель"
+    />
   )
 }

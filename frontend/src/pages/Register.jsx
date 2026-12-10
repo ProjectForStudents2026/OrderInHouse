@@ -1,64 +1,86 @@
 import { useState } from 'react'
-import { Card, Stack, Title, Text, Select, TextInput, PasswordInput, Button, Checkbox, FileInput, Anchor, Group } from '@mantine/core'
-import { IconUpload } from '@tabler/icons-react'
+import {
+  Card, Stack, Title, Text, TextInput, PasswordInput, Button, Checkbox,
+  FileInput, Anchor, Group, SimpleGrid, Alert
+} from '@mantine/core'
+import { IconUpload, IconAlertTriangle, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
-import { getHouse, houseApartments } from '../lib/db.js'
-import { rid, today } from '../lib/utils.js'
+import { api } from '../lib/api.js'
 import PublicLayout from '../components/PublicLayout.jsx'
 import AgreementModal from '../components/AgreementModal.jsx'
 
 export default function Register() {
-  const { db, update, setView } = useApp()
+  const { setView } = useApp()
 
-  const [houseId, setHouseId] = useState(db.houses[0]?.id || null)
-  const [apartment, setApartment] = useState('')
-  const [fio, setFio] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
-  const [receiptFile, setReceiptFile] = useState(null)
+  const [fio, setFio] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [city, setCity] = useState('')
+  const [street, setStreet] = useState('')
+  const [houseNumber, setHouseNumber] = useState('')
+  const [entrance, setEntrance] = useState('')
+  const [apartmentNumber, setApartmentNumber] = useState('')
+  const [floor, setFloor] = useState('')
+  const [photos, setPhotos] = useState([])
   const [agree, setAgree] = useState(false)
   const [agreeOpened, setAgreeOpened] = useState(false)
   const [errors, setErrors] = useState({})
-
-  const house = getHouse(db, houseId)
-  const houseOptions = db.houses.map(h => ({ value: h.id, label: h.address }))
-  const apartmentOptions = houseApartments(house).map(a => ({ value: a, label: 'Кв. ' + a }))
+  const [formError, setFormError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   function validate() {
     const e = {}
+    if (!username.trim()) e.username = 'Укажите логин'
     if (!fio.trim()) e.fio = 'Укажите ФИО'
-    if (!houseId) e.houseId = 'Выберите дом'
-    if (houseId && !apartment) e.apartment = 'Выберите квартиру'
-
-    if (houseId && apartment) {
-      const inHouse = houseApartments(getHouse(db, houseId)).includes(apartment)
-      if (!inHouse) e.apartment = 'Такой квартиры нет в доме'
-      else {
-        const same = db.residents.filter(r => r.houseId === houseId && r.apartment === apartment)
-        if (same.some(r => r.status === 'approved')) e.apartment = 'Квартира уже зарегистрирована'
-        else if (same.some(r => r.status === 'pending')) e.apartment = 'Заявка на эту квартиру уже на проверке'
-      }
-    }
-
+    if (!phone.trim()) e.phone = 'Укажите телефон'
+    if (!email.trim()) e.email = 'Укажите электронную почту'
+    if (!city.trim()) e.city = 'Укажите город'
+    if (!street.trim()) e.street = 'Укажите улицу'
+    if (!houseNumber.trim()) e.houseNumber = 'Укажите номер дома'
+    if (!entrance.trim()) e.entrance = 'Укажите подъезд'
+    if (!apartmentNumber.trim()) e.apartmentNumber = 'Укажите квартиру'
+    if (!floor.trim()) e.floor = 'Укажите этаж'
     if (password.length < 6) e.password = 'Пароль должен быть не короче 6 символов'
     if (password2 !== password) e.password2 = 'Пароли не совпадают'
+    if (!photos || photos.length === 0) e.photos = 'Приложите фото документа'
     if (!agree) e.agree = 'Необходимо принять соглашение'
-
     return e
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    setFormError('')
     const found = validate()
     setErrors(found)
     if (Object.keys(found).length) return
 
-    const rec = {
-      id: rid(), houseId, apartment, fio: fio.trim(), password,
-      status: 'pending', receipt: receiptFile !== null, createdAt: today()
+    const fd = new FormData()
+    fd.append('username', username.trim())
+    fd.append('password', password)
+    fd.append('fio', fio.trim())
+    fd.append('phone', phone.trim())
+    fd.append('email', email.trim())
+    fd.append('city', city.trim())
+    fd.append('street', street.trim())
+    fd.append('house_number', houseNumber.trim())
+    fd.append('entrance', entrance.trim())
+    fd.append('apartment_number', apartmentNumber.trim())
+    fd.append('floor', floor.trim())
+    fd.append('agreement_accepted', String(agree))
+    photos.forEach(file => fd.append('photos', file))
+
+    setLoading(true)
+    try {
+      await api.postForm('/auth/register', fd)
+      setView('registerDone')
+    } catch (err) {
+      setFormError(err.message)
+    } finally {
+      setLoading(false)
     }
-    update(d => { d.residents.push(rec) })
-    setView('registerDone')
   }
 
   return (
@@ -71,30 +93,14 @@ export default function Register() {
 
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
-            <Select
-              label="Ваш дом"
-              data={houseOptions}
-              value={houseId}
-              onChange={v => { setHouseId(v); setApartment('') }}
-              error={errors.houseId}
-              searchable
-              allowDeselect={false}
+            <TextInput
+              label="Логин"
+              value={username}
+              onChange={e => setUsername(e.currentTarget.value)}
+              error={errors.username}
+              placeholder="ivan"
               withAsterisk
-              aria-label="Ваш дом"
-            />
-
-            <Select
-              label="Номер квартиры"
-              data={apartmentOptions}
-              value={apartment}
-              onChange={v => v && setApartment(v)}
-              disabled={!houseId}
-              error={errors.apartment}
-              placeholder={houseId ? 'Выберите квартиру' : 'Сначала выберите дом'}
-              searchable
-              allowDeselect={false}
-              withAsterisk
-              aria-label="Номер квартиры"
+              aria-label="Логин"
             />
 
             <TextInput
@@ -106,6 +112,86 @@ export default function Register() {
               withAsterisk
               aria-label="ФИО"
             />
+
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <TextInput
+                label="Телефон"
+                value={phone}
+                onChange={e => setPhone(e.currentTarget.value)}
+                error={errors.phone}
+                placeholder="+7 900 000-00-00"
+                leftSection={<IconPhone size={16} />}
+                withAsterisk
+                aria-label="Телефон"
+              />
+              <TextInput
+                label="Электронная почта"
+                value={email}
+                onChange={e => setEmail(e.currentTarget.value)}
+                error={errors.email}
+                placeholder="ivan@example.com"
+                leftSection={<IconMail size={16} />}
+                withAsterisk
+                aria-label="Электронная почта"
+              />
+            </SimpleGrid>
+
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <TextInput
+                label="Город"
+                value={city}
+                onChange={e => setCity(e.currentTarget.value)}
+                error={errors.city}
+                placeholder="Пенза"
+                withAsterisk
+                aria-label="Город"
+              />
+              <TextInput
+                label="Улица"
+                value={street}
+                onChange={e => setStreet(e.currentTarget.value)}
+                error={errors.street}
+                placeholder="Садовая"
+                withAsterisk
+                aria-label="Улица"
+              />
+              <TextInput
+                label="Дом"
+                value={houseNumber}
+                onChange={e => setHouseNumber(e.currentTarget.value)}
+                error={errors.houseNumber}
+                placeholder="7"
+                withAsterisk
+                aria-label="Номер дома"
+              />
+              <TextInput
+                label="Подъезд"
+                value={entrance}
+                onChange={e => setEntrance(e.currentTarget.value)}
+                error={errors.entrance}
+                placeholder="1"
+                withAsterisk
+                aria-label="Номер подъезда"
+              />
+              <TextInput
+                label="Квартира"
+                value={apartmentNumber}
+                onChange={e => setApartmentNumber(e.currentTarget.value)}
+                error={errors.apartmentNumber}
+                placeholder="4"
+                withAsterisk
+                aria-label="Номер квартиры"
+              />
+              <TextInput
+                label="Этаж"
+                value={floor}
+                onChange={e => setFloor(e.currentTarget.value)}
+                error={errors.floor}
+                placeholder="5"
+                withAsterisk
+                aria-label="Этаж"
+              />
+            </SimpleGrid>
 
             <PasswordInput
               label="Пароль"
@@ -129,13 +215,17 @@ export default function Register() {
             />
 
             <FileInput
-              label="Фото квитанции (необязательно)"
-              value={receiptFile}
-              onChange={setReceiptFile}
+              label="Фото документа, подтверждающего личность"
+              description="Обязательно. Скан или чёткое фото паспорта (главная страница)"
+              value={photos}
+              onChange={setPhotos}
+              error={errors.photos}
               accept="image/*"
+              multiple
+              withAsterisk
               leftSection={<IconUpload size={16} />}
               placeholder="Выберите файл"
-              aria-label="Фото квитанции"
+              aria-label="Фото документа"
             />
 
             <div>
@@ -156,7 +246,13 @@ export default function Register() {
               />
             </div>
 
-            <Button type="submit" fullWidth>Зарегистрироваться</Button>
+            {formError && (
+              <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+                {formError}
+              </Alert>
+            )}
+
+            <Button type="submit" fullWidth loading={loading}>Зарегистрироваться</Button>
 
             <Group justify="center">
               <Anchor component="button" type="button" size="sm" onClick={() => setView('login')}>

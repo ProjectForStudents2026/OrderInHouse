@@ -5,21 +5,29 @@ import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
 export default function AdminLogin() {
-  const { db, setIsAdmin, setView, toast } = useApp()
+  const { setView, signIn, signOut } = useApp()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError('')
-
-    if (login.trim() === db.admin.login && password.trim() === db.admin.password) {
-      setIsAdmin(true)
+    setLoading(true)
+    try {
+      const me = await signIn(login.trim(), password)
+      /* Панель УК доступна только администраторам; вход жильцов — на отдельной странице */
+      if (me.role !== 'admin') {
+        await signOut()
+        setError('Это аккаунт жильца. Войдите через личный кабинет жильца.')
+        return
+      }
       setView('admin')
-      toast('Доступ к панели УК разрешён')
-    } else {
-      setError('Неверный логин или пароль')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -56,13 +64,11 @@ export default function AdminLogin() {
               </Alert>
             )}
 
-            <Button type="submit" fullWidth color="grape">Войти в панель управления</Button>
+            <Button type="submit" fullWidth color="grape" loading={loading}>
+              Войти в панель управления
+            </Button>
           </Stack>
         </form>
-
-        <Text size="xs" c="dimmed" ta="center" mt="md">
-          Демо-доступ: логин <b>{db.admin.login}</b>, пароль <b>{db.admin.password}</b>
-        </Text>
       </Card>
     </PublicLayout>
   )

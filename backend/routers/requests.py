@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import Request, User
+from utils.notifications import notify_admins
 from utils.schemas import RequestCreate, RequestResponse
 from utils.security import get_current_user
 
@@ -45,6 +46,13 @@ async def create_request(
     )
     request.resident = current_user
     db.add(request)
+    kind = "аварийная" if payload.request_type == "emergency" else "плановая"
+    await notify_admins(
+        db,
+        f"Новая {kind} заявка",
+        f"{current_user.fio}, кв. {current_user.apartment_number}: {payload.category}.",
+        "request",
+    )
     await db.commit()
     await db.refresh(request)
     return build_request(request)
