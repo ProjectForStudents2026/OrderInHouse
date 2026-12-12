@@ -10,6 +10,43 @@ export default function Landing() {
   return (
     <PublicLayout size="lg">
       <Stack gap="lg">
+        <Card
+          withBorder
+          radius="lg"
+          padding="xl"
+          style={{
+            overflow: 'hidden',
+            backgroundImage:
+              'linear-gradient(135deg, rgba(12,166,120,0.16), rgba(34,139,230,0.08) 55%, transparent 85%)',
+          }}
+        >
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl" style={{ alignItems: 'center' }}>
+            <Stack gap="xs">
+              <Title order={1} fw={800}>Ясный Дом</Title>
+              <Text c="dimmed">
+                Прозрачное управление многоквартирным домом: казна и расшифровка расходов,
+                заявки с контролем статуса, объявления и ИИ-помощник по данным вашего дома.
+              </Text>
+            </Stack>
+            <Box>
+              <img
+                src={fonUrl}
+                alt=""
+                aria-hidden
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  maxWidth: 440,
+                  height: 'auto',
+                  marginInline: 'auto',
+                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%)',
+                  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%)',
+                }}
+              />
+            </Box>
+          </SimpleGrid>
+        </Card>
+
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
           <Card withBorder radius="lg" padding="xl" h="100%">
             <Stack align="center" gap="sm" h="100%">
@@ -40,14 +77,6 @@ export default function Landing() {
             </Stack>
           </Card>
         </SimpleGrid>
-
-        <Box style={{ display: 'flex', justifyContent: 'center' }}>
-          <img
-            src={fonUrl}
-            alt="Ясный Дом"
-            style={{ display: 'block', width: '100%', maxWidth: 340, height: 'auto' }}
-          />
-        </Box>
       </Stack>
     </PublicLayout>
   )
