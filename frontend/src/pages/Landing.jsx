@@ -1,5 +1,5 @@
-import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Group, List, Box } from '@mantine/core'
-import { IconUser, IconBuildingSkyscraper, IconInfoCircle, IconCheck } from '@tabler/icons-react'
+import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Box } from '@mantine/core'
+import { IconUser, IconBuildingSkyscraper } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 import fonUrl from '../assets/fon.jpg'
@@ -9,18 +9,6 @@ export default function Landing() {
 
   return (
     <PublicLayout size="lg">
-      <Box
-        aria-hidden
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: -1,
-          backgroundImage: `url(${fonUrl})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        }}
-      />
       <Stack gap="lg">
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
           <Card withBorder radius="lg" padding="xl" h="100%">
@@ -53,30 +41,13 @@ export default function Landing() {
           </Card>
         </SimpleGrid>
 
-        <Card withBorder radius="lg" padding="lg">
-          <Group gap="xs" mb="md">
-            <ThemeIcon variant="light" color="blue" radius="md" size={30}><IconInfoCircle size={18} /></ThemeIcon>
-            <Text fw={700}>О проекте «Ясный Дом»</Text>
-          </Group>
-          <Text size="sm" c="dimmed">
-            «Ясный Дом» — веб-система прозрачного управления многоквартирным домом.
-            Жильцы видят, из чего складывается взнос и куда уходят деньги дома,
-            подают заявки и получают ответы ИИ-помощника.
-          </Text>
-          <List
-            size="sm"
-            spacing={6}
-            mt="sm"
-            icon={
-              <ThemeIcon size={20} radius="xl" variant="light" color="teal"><IconCheck size={12} /></ThemeIcon>
-            }
-          >
-            <List.Item>Прозрачная казна дома и расшифровка расходов</List.Item>
-            <List.Item>Заявки на устранение проблем с контролем статуса</List.Item>
-            <List.Item>Объявления и планы работ от управляющей компании</List.Item>
-            <List.Item>ИИ-помощник, отвечающий по данным вашего дома</List.Item>
-          </List>
-        </Card>
+        <Box>
+          <img
+            src={fonUrl}
+            alt="Ясный Дом"
+            style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 'var(--mantine-radius-lg)' }}
+          />
+        </Box>
       </Stack>
     </PublicLayout>
   )
