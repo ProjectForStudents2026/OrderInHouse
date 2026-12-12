@@ -8,7 +8,6 @@ from utils.files import photo_url
 
 
 class House(Base):
-    """Дом в управлении компании. Все данные системы привязаны к дому."""
 
     __tablename__ = "houses"
 
@@ -73,6 +72,7 @@ class Announcement(Base):
     house_id: Mapped[int] = mapped_column(ForeignKey("houses.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(255))
     body: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -138,7 +138,6 @@ class Request(Base):
 
 
 class Executor(Base):
-    """Исполнитель (мастер) дома: справочник подрядчиков управляющей компании."""
 
     __tablename__ = "executors"
 
@@ -152,7 +151,6 @@ class Executor(Base):
 
 
 class Notification(Base):
-    """Адресное уведомление пользователя со статусом прочтения."""
 
     __tablename__ = "notifications"
 

@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
@@ -11,6 +11,7 @@ from utils.files import photo_url
 from utils.notifications import notify, notify_house_residents
 from utils.schemas import (
     PhotoResponse,
+    CountResponse,
     PaymentCreate,
     PaymentResponse,
     RequestResponse,
@@ -234,6 +235,26 @@ async def list_requests(
     return [build_request(request) for request in result.scalars().all()]
 
 
+@router.get(
+    "/requests/active-count",
+    response_model=CountResponse,
+    summary="Количество незавершённых заявок дома",
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def active_requests_count(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> CountResponse:
+    result = await db.execute(
+        select(func.count())
+        .select_from(Request)
+        .join(User, Request.user_id == User.id)
+        .where(User.house_id == house_id, Request.status != "done")
+    )
+    return CountResponse(count=int(result.scalar_one()))
+
+
 @router.patch(
     "/requests/{request_id}",
     response_model=RequestResponse,
@@ -264,6 +285,11 @@ async def update_request(
         request.status = payload.status
     executor_changed = payload.executor is not None and payload.executor != request.executor
     if executor_changed:
+        if request.status == "done":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Заявка завершена — изменить исполнителя нельзя",
+            )
         request.executor = payload.executor
     resident = request.resident
     if resident is not None:

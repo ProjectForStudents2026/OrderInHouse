@@ -1,6 +1,5 @@
 import { Card, Text, Group, ThemeIcon } from '@mantine/core'
 
-/* Показатель: иконка-акцент, подпись, крупная цифра, подсказка */
 export default function Stat({ label, value, hint, color = 'teal', icon: Icon }) {
   return (
     <Card

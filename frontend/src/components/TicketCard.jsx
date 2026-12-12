@@ -1,7 +1,6 @@
 import { Card, Group, Badge, Text, Divider } from '@mantine/core'
 import { formatDate, requestStatusColor, requestStatusLabel } from '../lib/utils.js'
 
-/* Карточка заявки (данные бэкенда). У открытой экстренной — красная рамка */
 export default function TicketCard({ ticket, addressLabel, children }) {
   const emergency = ticket.request_type === 'emergency' && ticket.status !== 'done'
 

@@ -3,7 +3,6 @@ import { IconMailCheck } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
-/* Экран «Заявка отправлена» (A4) */
 export default function RegisterDone() {
   const { setView } = useApp()
 

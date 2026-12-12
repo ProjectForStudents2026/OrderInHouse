@@ -10,7 +10,6 @@ import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
 
-/* Платежи дома — данные бэкенда */
 export default function Payments() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const q = activeHouseId ? `?house_id=${activeHouseId}` : ''

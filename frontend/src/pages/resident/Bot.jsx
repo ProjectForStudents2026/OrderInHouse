@@ -14,12 +14,28 @@ const SUGGESTIONS = [
   'Как подать заявку?'
 ]
 
-/* ИИ-бот «Ясный Дом» (данные бэкенда, POST /bot/ask) */
+const STORAGE_KEY = 'yd.botChat'
+
+function loadMessages() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length) return parsed
+    }
+  } catch {  }
+  return [{ role: 'bot', text: GREETING }]
+}
+
 export default function Bot() {
-  const [messages, setMessages] = useState([{ role: 'bot', text: GREETING }])
+  const [messages, setMessages] = useState(loadMessages)
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const viewport = useRef(null)
+
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)) } catch {  }
+  }, [messages])
 
   useEffect(() => {
     if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight
@@ -44,8 +60,11 @@ export default function Bot() {
   return (
     <Stack gap="lg">
       <Stack gap={2}>
-        <Title order={2}>ИИ-бот «Ясный Дом»</Title>
+        <Title order={2}>Чат-бот «Ясный Дом»</Title>
         <Text size="sm" c="dimmed">Задайте вопрос о работах по дому и статусе ваших заявок</Text>
+        <Text size="xs" c="dimmed" mt={4}>
+          Это нейросеть — она может ошибаться. Проверяйте важную информацию.
+        </Text>
       </Stack>
 
       <Card withBorder radius="md" padding="lg">

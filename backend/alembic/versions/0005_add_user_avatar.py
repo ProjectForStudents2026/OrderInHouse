@@ -1,11 +1,3 @@
-"""add user avatar
-
-Revision ID: 0005_add_user_avatar
-Revises: 0004_add_user_email
-Create Date: 2026-12-10 15:00:00.000000
-
-Фото профиля пользователя (личный кабинет).
-"""
 from typing import Sequence, Union
 
 from alembic import op

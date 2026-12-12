@@ -11,7 +11,6 @@ import { useApp } from '../../context/AppContext.jsx'
 import { api, fileUrl } from '../../lib/api.js'
 import { initials, formatDate, residentColor, residentStatusLabel } from '../../lib/utils.js'
 
-/* Личный кабинет: данные профиля, адрес и безопасность */
 export default function Profile() {
   const { authUser, refreshUser, toast } = useApp()
   const isAdmin = authUser?.role === 'admin'
@@ -20,9 +19,6 @@ export default function Profile() {
   const [fio, setFio] = useState(authUser?.fio || '')
   const [phone, setPhone] = useState(authUser?.phone || '')
   const [email, setEmail] = useState(authUser?.email || '')
-  const [entrance, setEntrance] = useState(authUser?.entrance || '')
-  const [apartment, setApartment] = useState(authUser?.apartment_number || '')
-  const [floor, setFloor] = useState(authUser?.floor || '')
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -47,13 +43,7 @@ export default function Profile() {
     setFormError('')
     setSaving(true)
     try {
-      const body = { fio: fio.trim(), phone: phone.trim(), email: email.trim() }
-      if (!isAdmin) {
-        body.entrance = entrance.trim()
-        body.apartment_number = apartment.trim()
-        body.floor = floor.trim()
-      }
-      await api.patch('/me', body)
+      await api.patch('/me', { fio: fio.trim(), phone: phone.trim(), email: email.trim() })
       await refreshUser()
       toast('Профиль обновлён')
     } catch (err) {
@@ -115,10 +105,9 @@ export default function Profile() {
     <Stack gap="lg">
       <Stack gap={2}>
         <Title order={2}>Личный кабинет</Title>
-        <Text size="sm" c="dimmed">Ваши данные, адрес и безопасность аккаунта</Text>
+        <Text size="sm" c="dimmed">Ваши данные и безопасность аккаунта</Text>
       </Stack>
 
-      {/* Шапка профиля */}
       <Card radius="lg" padding="lg" withBorder className="hero-card">
         <Group gap="lg" wrap="wrap">
           <Stack gap={8} align="center">
@@ -187,7 +176,6 @@ export default function Profile() {
         </Group>
       </Card>
 
-      {/* Данные профиля */}
       <Card withBorder radius="lg" padding="lg">
         <Group gap="xs" mb="md">
           <ThemeIcon variant="light" color="teal" radius="md" size={30}><IconUserCircle size={18} /></ThemeIcon>
@@ -228,26 +216,26 @@ export default function Profile() {
               <>
                 <Divider label="Данные о квартире" labelPosition="left" />
                 <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-                  <TextInput
-                    label="Подъезд"
-                    value={entrance}
-                    onChange={e => setEntrance(e.currentTarget.value)}
-                  />
-                  <TextInput
-                    label="Квартира"
-                    value={apartment}
-                    onChange={e => setApartment(e.currentTarget.value)}
-                  />
-                  <TextInput
-                    label="Этаж"
-                    value={floor}
-                    onChange={e => setFloor(e.currentTarget.value)}
-                  />
+                  <Stack gap={2}>
+                    <Text size="xs" c="dimmed">Подъезд</Text>
+                    <Text fw={600}>{authUser.entrance || '—'}</Text>
+                  </Stack>
+                  <Stack gap={2}>
+                    <Text size="xs" c="dimmed">Квартира</Text>
+                    <Text fw={600}>{authUser.apartment_number || '—'}</Text>
+                  </Stack>
+                  <Stack gap={2}>
+                    <Text size="xs" c="dimmed">Этаж</Text>
+                    <Text fw={600}>{authUser.floor || '—'}</Text>
+                  </Stack>
                 </SimpleGrid>
                 <Group gap={6} wrap="nowrap">
                   <IconHome size={15} style={{ opacity: 0.6 }} />
                   <Text size="sm" c="dimmed">{authUser.house_address || 'Дом не указан'}</Text>
                 </Group>
+                <Text size="xs" c="dimmed">
+                  Адрес дома и данные о квартире изменяет управляющая компания.
+                </Text>
               </>
             )}
 
@@ -263,7 +251,6 @@ export default function Profile() {
         </form>
       </Card>
 
-      {/* Безопасность */}
       <Card withBorder radius="lg" padding="lg">
         <Group gap="xs" mb="md">
           <ThemeIcon variant="light" color="orange" radius="md" size={30}><IconShieldLock size={18} /></ThemeIcon>

@@ -46,7 +46,6 @@ async def register(
     if result.scalar_one_or_none() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Логин уже занят")
 
-    # Дом определяется по адресу: если такого дома ещё нет — создаём его с настройками по умолчанию.
     address = build_address(form.city, form.street, form.house_number)
     house_result = await db.execute(select(House).where(func.lower(House.address) == address.lower()))
     house = house_result.scalar_one_or_none()

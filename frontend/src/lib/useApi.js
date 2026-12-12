@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 
-/* Небольшой хук загрузки данных из API: { data, loading, error, reload } */
 export function useApi(path, enabled = true) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(enabled)

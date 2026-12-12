@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
 export default function AdminLogin() {
-  const { setView, signIn, signOut } = useApp()
+  const { setView, signIn, signOut, toast } = useApp()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -17,13 +17,13 @@ export default function AdminLogin() {
     setLoading(true)
     try {
       const me = await signIn(login.trim(), password)
-      /* Панель УК доступна только администраторам; вход жильцов — на отдельной странице */
       if (me.role !== 'admin') {
         await signOut()
         setError('Это аккаунт жильца. Войдите через личный кабинет жильца.')
         return
       }
       setView('admin')
+      toast('Вы вошли в панель управления', 'ok', 'Успешный вход')
     } catch (err) {
       setError(err.message)
     } finally {

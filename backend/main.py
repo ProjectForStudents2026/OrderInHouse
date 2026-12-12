@@ -1,8 +1,10 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from config import settings
 from routers import (
@@ -15,12 +17,24 @@ from routers import (
     houses,
     notifications,
     requests,
+    uploads,
     users,
     works,
 )
-from utils.files import UPLOAD_DIR
+from utils import mcp_client
+from utils.bot import load_schema, probe_models
 
 import uvicorn
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await mcp_client.start()
+    await load_schema()
+    asyncio.create_task(probe_models())
+    yield
+    await mcp_client.stop()
+
 
 TAGS_METADATA = [
     {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
@@ -45,6 +59,7 @@ app = FastAPI(
     docs_url="/docs" if settings.dev_mode else None,
     redoc_url="/redoc" if settings.dev_mode else None,
     openapi_url="/openapi.json" if settings.dev_mode else None,
+    lifespan=lifespan,
 )
 
 
@@ -89,7 +104,7 @@ app.include_router(admin.router)
 app.include_router(executors.router)
 app.include_router(notifications.router)
 
-app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+app.include_router(uploads.router)
 
 
 @app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")

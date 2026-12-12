@@ -79,6 +79,12 @@ class AnnouncementCreate(BaseModel):
     house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Заголовок объявления", examples=["Отключение холодной воды"])
     body: str = Field(..., description="Текст объявления", examples=["12 декабря с 9:00 до 13:00 отключение холодной воды."])
+    expires_in_minutes: int | None = Field(
+        None,
+        ge=1,
+        le=525600,
+        description="Через сколько минут объявление удалится автоматически (None — бессрочно)",
+    )
 
 
 class AnnouncementResponse(BaseModel):
@@ -88,6 +94,7 @@ class AnnouncementResponse(BaseModel):
     house_id: int = Field(..., description="Идентификатор дома")
     title: str = Field(..., description="Заголовок")
     body: str = Field(..., description="Текст объявления")
+    expires_at: datetime | None = Field(None, description="Момент автоматического удаления")
     created_at: datetime = Field(..., description="Дата публикации")
 
 
@@ -261,6 +268,10 @@ class NotificationResponse(BaseModel):
 
 class UnreadCount(BaseModel):
     count: int = Field(..., description="Количество непрочитанных уведомлений")
+
+
+class CountResponse(BaseModel):
+    count: int = Field(..., description="Количество")
 
 
 class PayRequest(BaseModel):

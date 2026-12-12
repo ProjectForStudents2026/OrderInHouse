@@ -9,3 +9,5 @@ pydantic
 bcrypt
 PyJWT
 reportlab
+httpx
+mcp

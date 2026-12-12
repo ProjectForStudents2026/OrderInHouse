@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { IconCheck, IconAlertTriangle } from '@tabler/icons-react'
 import { api } from '../lib/api.js'
@@ -6,6 +6,7 @@ import { api } from '../lib/api.js'
 const AppCtx = createContext(null)
 
 const ADMIN_HOUSE_KEY = 'yd.adminHouseId'
+const SNOW_KEY = 'yd.snow'
 
 function readHouseId() {
   try {
@@ -16,17 +17,41 @@ function readHouseId() {
   }
 }
 
+function readSnow() {
+  try {
+    const raw = localStorage.getItem(SNOW_KEY)
+    return raw === null ? true : raw === 'true'
+  } catch {
+    return true
+  }
+}
+
+const TOP_ROUTES = new Set([
+  'landing', 'login', 'register', 'registerDone', 'adminLogin', 'resident', 'admin'
+])
+
+function parseRoute(raw) {
+  const clean = String(raw || '').replace(/^#/, '').replace(/^\/+/, '')
+  const [name, section] = clean.split('/')
+  if (!TOP_ROUTES.has(name)) return { name: 'landing', section: null }
+  return { name, section: section || null }
+}
+
+function routeToHash(route) {
+  return route.section ? `${route.name}/${route.section}` : route.name
+}
+
 export function AppProvider({ children }) {
-  const [authUser, setAuthUser] = useState(null)     // пользователь из бэкенда (реальная сессия)
-  const [authReady, setAuthReady] = useState(false)  // восстановлена ли сессия при загрузке
-  const [view, setView] = useState('landing')        // текущий экран
-  const [houses, setHouses] = useState([])           // дома в управлении (для панели УК)
+  const [authUser, setAuthUser] = useState(null)     
+  const [authReady, setAuthReady] = useState(false)  
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash)) 
+  const [houses, setHouses] = useState([])           
   const [housesLoading, setHousesLoading] = useState(false)
   const [housesError, setHousesError] = useState('')
-  const [switching, setSwitching] = useState(false)  // скелетон при смене дома УК
+  const [switching, setSwitching] = useState(false)  
   const [activeHouseId, setActiveHouseId] = useState(readHouseId)
+  const [snow, setSnow] = useState(readSnow)         
 
-  /* Жилец и признак УК выводятся из текущей сессии бэкенда */
   const user = authUser && authUser.role === 'resident'
     ? {
         id: authUser.id,
@@ -42,29 +67,60 @@ export function AppProvider({ children }) {
 
   const isAdmin = authUser?.role === 'admin'
 
-  /* Сохраняем выбранный УК дом, чтобы он не сбрасывался при перезагрузке */
+  const view = route.name
+
+  const routeRef = useRef(route)
+  useEffect(() => { routeRef.current = route }, [route])
+
+  const navigate = useCallback((to) => {
+    const next = typeof to === 'string' ? parseRoute(to) : to
+    const cur = routeRef.current
+    if (cur.name === next.name && cur.section === next.section) return
+    const hash = routeToHash(next)
+    try { window.history.pushState({ yd: hash }, '', '#' + hash) } catch {  }
+    routeRef.current = next
+    setRoute(next)
+  }, [])
+
   useEffect(() => {
-    try { if (activeHouseId) localStorage.setItem(ADMIN_HOUSE_KEY, String(activeHouseId)) } catch { /* ignore */ }
+    try {
+      window.history.replaceState({ yd: routeToHash(routeRef.current) }, '', '#' + routeToHash(routeRef.current))
+    } catch {  }
+
+    function sync() {
+      const raw = window.history.state?.yd || window.location.hash
+      const next = parseRoute(raw)
+      routeRef.current = next
+      setRoute(next)
+    }
+
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
+
+  useEffect(() => {
+    try { if (activeHouseId) localStorage.setItem(ADMIN_HOUSE_KEY, String(activeHouseId)) } catch {  }
   }, [activeHouseId])
 
-  /* Смена дома УК показывает скелетон вместо данных прошлого дома */
+  useEffect(() => {
+    try { localStorage.setItem(SNOW_KEY, String(snow)) } catch {  }
+  }, [snow])
+
   useEffect(() => {
     setSwitching(true)
     const t = setTimeout(() => setSwitching(false), 250)
     return () => clearTimeout(t)
   }, [activeHouseId])
 
-  /* Восстановление сессии при загрузке страницы: спросим /me по куке */
   useEffect(() => {
     let alive = true
     api.get('/me')
       .then(me => { if (alive && me) setAuthUser(me) })
-      .catch(() => { /* активной сессии нет */ })
+      .catch(() => {  })
       .finally(() => { if (alive) setAuthReady(true) })
     return () => { alive = false }
   }, [])
 
-  /* Дома в управлении (только для УК) */
   const reloadHouses = useCallback(async () => {
     if (!isAdmin) { setHouses([]); setHousesError(''); return [] }
     setHousesLoading(true)
@@ -84,7 +140,20 @@ export function AppProvider({ children }) {
 
   useEffect(() => { reloadHouses() }, [reloadHouses])
 
-  /* Если выбранный дом недоступен — переключаемся на первый */
+  useEffect(() => {
+    if (!isAdmin) return
+    let alive = true
+    const refresh = async () => {
+      try {
+        const list = await api.get('/houses')
+        if (!alive) return
+        setHouses(prev => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list))
+      } catch {  }
+    }
+    const timer = setInterval(refresh, 10000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [isAdmin])
+
   useEffect(() => {
     if (houses.length === 0) return
     if (!houses.some(h => h.id === activeHouseId)) setActiveHouseId(houses[0].id)
@@ -95,7 +164,6 @@ export function AppProvider({ children }) {
     [houses, activeHouseId]
   )
 
-  /* Вход: логин/пароль на бэкенде, затем профиль текущего пользователя */
   async function signIn(username, password) {
     await api.post('/auth/login', { username, password })
     const me = await api.get('/me')
@@ -103,15 +171,13 @@ export function AppProvider({ children }) {
     return me
   }
 
-  /* Выход: сброс куки на бэкенде + очистка локального состояния */
   async function signOut() {
-    try { await api.post('/auth/logout') } catch { /* ignore */ }
+    try { await api.post('/auth/logout') } catch {  }
     setAuthUser(null)
     setHouses([])
-    setView('landing')
+    navigate('landing')
   }
 
-  /* Перечитать профиль текущего пользователя (после правок в личном кабинете) */
   const refreshUser = useCallback(async () => {
     try {
       const me = await api.get('/me')
@@ -137,9 +203,10 @@ export function AppProvider({ children }) {
     houses, housesLoading, housesError,
     activeHouse, activeHouseId, setActiveHouseId, reloadHouses,
     switching,
-    view, setView,
+    view, route, setView: navigate, navigate,
+    snow, setSnow,
     signIn, signOut, refreshUser, toast
-  }), [user, isAdmin, authUser, authReady, houses, housesLoading, housesError, activeHouse, activeHouseId, reloadHouses, switching, view])
+  }), [user, isAdmin, authUser, authReady, houses, housesLoading, housesError, activeHouse, activeHouseId, reloadHouses, switching, view, route, navigate, snow])
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }

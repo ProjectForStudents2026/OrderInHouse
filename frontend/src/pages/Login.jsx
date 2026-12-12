@@ -18,7 +18,6 @@ export default function Login() {
     setLoading(true)
     try {
       const me = await signIn(login.trim(), password)
-      /* Вход жильца обслуживает только аккаунты жильцов; УК входит на отдельной странице */
       if (me.role === 'admin') {
         await signOut()
         setError('Это аккаунт управляющей компании. Воспользуйтесь отдельным входом для УК.')

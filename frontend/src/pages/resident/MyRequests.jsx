@@ -10,7 +10,6 @@ import { REQUEST_CATEGORIES } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
 import TicketCard from '../../components/TicketCard.jsx'
 
-/* Мои заявки жильца (данные бэкенда) */
 export default function MyRequests() {
   const { toast } = useApp()
   const { data, loading, error, reload } = useApi('/requests/my')

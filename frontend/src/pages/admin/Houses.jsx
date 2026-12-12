@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import {
   Card, Stack, Group, Text, Title, Button, Table, Badge, Alert, Modal,
-  TextInput, NumberInput, Loader
+  TextInput, NumberInput, Loader, ActionIcon
 } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
-import { IconAlertCircle, IconPlus, IconAlertTriangle } from '@tabler/icons-react'
+import { IconAlertCircle, IconPlus, IconAlertTriangle, IconTrash } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 
 const MAX_ADDRESS = 100
 
-/* Дома в управлении УК — данные бэкенда (/houses) */
 export default function Houses({ onAdded }) {
   const { houses, housesLoading: loading, housesError: error, reloadHouses, activeHouseId, setActiveHouseId, toast } = useApp()
   const isMobile = useMediaQuery('(max-width: 48em)')
@@ -23,6 +22,9 @@ export default function Houses({ onAdded }) {
   const [margin, setMargin] = useState(5)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
+
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const rows = [...houses].sort((a, b) => a.address.localeCompare(b.address, 'ru'))
 
@@ -71,6 +73,25 @@ export default function Houses({ onAdded }) {
     }
   }
 
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await api.delete(`/houses/${deleteTarget.id}`)
+      const list = await reloadHouses()
+      if (!list.some(h => h.id === activeHouseId)) {
+        setActiveHouseId(list.length ? list[0].id : null)
+      }
+      setDeleteTarget(null)
+      toast('Дом удалён')
+      onAdded?.()
+    } catch (err) {
+      toast(err.message, 'err')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <Stack gap="lg">
       <Group justify="space-between" wrap="nowrap">
@@ -112,6 +133,16 @@ export default function Houses({ onAdded }) {
                     {h.id !== activeHouseId && (
                       <Button mt="md" variant="light" fullWidth onClick={() => setActiveHouseId(h.id)}>Открыть</Button>
                     )}
+                    <Button
+                      mt="md"
+                      variant="light"
+                      color="red"
+                      fullWidth
+                      leftSection={<IconTrash size={16} />}
+                      onClick={() => setDeleteTarget(h)}
+                    >
+                      Удалить дом
+                    </Button>
                   </Card>
                 ))}
               </Stack>
@@ -138,9 +169,19 @@ export default function Houses({ onAdded }) {
                       <Table.Td ta="right">{h.residents_count}</Table.Td>
                       <Table.Td ta="right">{rub(h.treasury)}</Table.Td>
                       <Table.Td ta="right">
-                        {h.id === activeHouseId
-                          ? <Badge color="teal">Текущий</Badge>
-                          : <Button size="xs" variant="light" onClick={() => setActiveHouseId(h.id)}>Открыть</Button>}
+                        <Group justify="flex-end" gap="xs" wrap="nowrap">
+                          {h.id === activeHouseId
+                            ? <Badge color="teal">Текущий</Badge>
+                            : <Button size="xs" variant="light" onClick={() => setActiveHouseId(h.id)}>Открыть</Button>}
+                          <ActionIcon
+                            color="red"
+                            variant="subtle"
+                            aria-label="Удалить дом"
+                            onClick={() => setDeleteTarget(h)}
+                          >
+                            <IconTrash size={16} />
+                          </ActionIcon>
+                        </Group>
                       </Table.Td>
                     </Table.Tr>
                   ))}
@@ -151,7 +192,6 @@ export default function Houses({ onAdded }) {
         </>
       )}
 
-      {/* Форма добавления дома */}
       <Modal opened={opened} onClose={modal.close} title="Добавить новый дом" centered size="md">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
@@ -201,6 +241,26 @@ export default function Houses({ onAdded }) {
             </Group>
           </Stack>
         </form>
+      </Modal>
+
+      <Modal
+        opened={!!deleteTarget}
+        onClose={() => { if (!deleting) setDeleteTarget(null) }}
+        title="Удалить дом?"
+        centered
+        size="md"
+      >
+        <Stack gap="md">
+          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+            Дом «{deleteTarget?.address}» будет удалён вместе со всеми данными:
+            жильцами ({deleteTarget?.residents_count}), заявками, платежами,
+            объявлениями, работами и исполнителями. Действие необратимо.
+          </Alert>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={deleting}>Отмена</Button>
+            <Button color="red" loading={deleting} onClick={confirmDelete}>Удалить дом</Button>
+          </Group>
+        </Stack>
       </Modal>
     </Stack>
   )

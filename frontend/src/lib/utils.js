@@ -1,4 +1,3 @@
-/* Форматирование и общие утилиты (раздел 4 ТЗ: формат и единицы) */
 
 export function today() {
   return new Date().toISOString().slice(0, 10)
@@ -11,7 +10,6 @@ export function curMonth() {
 const MONTHS = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
   'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
 
-/* '2026-12-05' или ISO → '05.12.2026' (+ время, если есть) */
 export function formatDate(iso) {
   if (!iso) return '—'
   const [d, rest] = String(iso).split('T')
@@ -21,14 +19,12 @@ export function formatDate(iso) {
   return out
 }
 
-/* '2026-12' → 'декабрь 2026' */
 export function formatMonth(m) {
   if (!m) return '—'
   const [y, mm] = m.split('-')
   return MONTHS[+mm] + ' ' + y
 }
 
-/* ISO-дата → относительное время: «только что», «5 мин назад», «вчера», дата */
 export function timeAgo(iso) {
   if (!iso) return ''
   const d = new Date(iso)
@@ -48,14 +44,12 @@ export function monthName(m) {
   return formatMonth(m)
 }
 
-/* 'Иванов Иван Иванович' → 'ИИ' (инициалы для аватара) */
 export function initials(fio) {
   const parts = String(fio || '').trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '?'
   return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase()
 }
 
-/* Статус жильца */
 export function residentColor(status) {
   return { approved: 'teal', rejected: 'red', pending: 'yellow', blocked: 'dark' }[status] || 'gray'
 }
@@ -64,14 +58,11 @@ export function residentStatusLabel(status) {
   return { approved: 'Подтверждён', rejected: 'Отклонён', pending: 'На проверке', blocked: 'Заблокирован' }[status] || '—'
 }
 
-/* --- Данные из бэкенда (рубли и англоязычные статусы) --- */
 
-/* Рубли → '5 000 ₽' */
 export function rub(n) {
   return new Intl.NumberFormat('ru-RU').format(Math.round(n || 0)) + ' ₽'
 }
 
-/* Категории заявок, поддерживаемые бэкендом */
 export const REQUEST_CATEGORIES = ['Сантехника', 'Электрика', 'Прочее']
 
 export const REQUEST_STATUS_LABELS = { sent: 'Отправлено', in_progress: 'В работе', done: 'Завершено' }

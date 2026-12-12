@@ -4,7 +4,6 @@ import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
 
-/* Главная жильца — данные бэкенда */
 export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
   const { user } = useApp()
 
@@ -15,7 +14,6 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
 
   return (
     <Stack gap="lg">
-      {/* Приветственный блок */}
       <Card radius="lg" padding="lg" className="hero-card" withBorder>
         <Group justify="space-between" wrap="wrap" gap="md">
           <Stack gap={4}>
@@ -38,7 +36,6 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         </Alert>
       )}
 
-      {/* Быстрые действия */}
       <Group grow align="stretch">
         <Button
           color="red"

@@ -18,7 +18,6 @@ const STATUS_MESSAGES = {
   blocked: ['Жилец заблокирован', 'err']
 }
 
-/* Управление жильцами дома — данные бэкенда */
 export default function Residents() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const [filter, setFilter] = useState('all')
@@ -143,7 +142,7 @@ export default function Residents() {
                       Заблокировать
                     </Button>
                   )}
-                  {r.status !== 'rejected' && (
+                  {r.status === 'pending' && (
                     <Button size="sm" color="red" variant="light" leftSection={<IconX size={16} />} onClick={() => setStatus(r.id, 'rejected')}>
                       Отклонить
                     </Button>
@@ -164,7 +163,6 @@ export default function Residents() {
         </Stack>
       )}
 
-      {/* Просмотр документов — крупный формат */}
       <Modal
         opened={docsOf !== null}
         onClose={() => setDocsOf(null)}
@@ -300,7 +298,6 @@ export default function Residents() {
         </Box>
       </Modal>
 
-      {/* Подтверждение удаления */}
       <Modal
         opened={confirmOf !== null}
         onClose={() => setConfirmOf(null)}

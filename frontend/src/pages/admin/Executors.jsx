@@ -25,7 +25,6 @@ const SPEC_COLOR = {
   Прочее: 'grape'
 }
 
-/* Справочник исполнителей дома — данные бэкенда */
 export default function Executors() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const { data, loading, error, reload } = useApi(

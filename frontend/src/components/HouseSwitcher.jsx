@@ -2,7 +2,6 @@ import { Select, ActionIcon, Tooltip } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 
-/* Переключатель домов в шапке УК */
 export default function HouseSwitcher() {
   const { houses, activeHouseId, setActiveHouseId } = useApp()
   const data = houses.map(h => ({ value: String(h.id), label: h.address }))
@@ -15,15 +14,15 @@ export default function HouseSwitcher() {
       placeholder={data.length ? 'Выберите дом' : 'Нет домов'}
       allowDeselect={false}
       size="sm"
-      w={210}
+      w={{ base: 220, sm: 340 }}
       visibleFrom="sm"
       checkIconPosition="right"
+      comboboxProps={{ withinPortal: true }}
       aria-label="Активный дом"
     />
   )
 }
 
-/* Кнопка «Добавить дом» */
 export function AddHouseButton({ onAdd }) {
   return (
     <Tooltip label="Добавить дом">

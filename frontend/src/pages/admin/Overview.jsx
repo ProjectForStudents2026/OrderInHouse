@@ -8,7 +8,6 @@ import { rub } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
 
-/* Обзор: сводные показатели выбранного дома (данные бэкенда) */
 export default function Overview({ onChange }) {
   const { activeHouseId, activeHouse } = useApp()
   const q = activeHouseId ? `?house_id=${activeHouseId}` : ''

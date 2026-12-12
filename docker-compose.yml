@@ -12,18 +12,33 @@ services:
       - ./backend/.env
     environment:
       TZ: Europe/Moscow
+      MCP_URL: http://postgres-mcp:8000/sse
     volumes:
       - uploads:/app/uploads
     networks:
       app:
         aliases:
           - backend
+    depends_on:
+      - mcp
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
       interval: 10s
       timeout: 5s
       retries: 8
       start_period: 40s
+
+  mcp:
+    image: crystaldba/postgres-mcp:latest
+    container_name: orderinhouse_mcp
+    restart: unless-stopped
+    command: ["--access-mode=restricted", "--transport=sse"]
+    env_file:
+      - ./backend/.env
+    networks:
+      app:
+        aliases:
+          - postgres-mcp
 
   web:
     build:

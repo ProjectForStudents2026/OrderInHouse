@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import Request, User
 from utils.notifications import notify_admins
-from utils.schemas import RequestCreate, RequestResponse
+from utils.schemas import CountResponse, RequestCreate, RequestResponse
 from utils.security import get_current_user
 
 router = APIRouter(prefix="/requests", tags=["Заявки"])
@@ -74,3 +74,41 @@ async def my_requests(
         .order_by(Request.created_at.desc(), Request.id.desc())
     )
     return [build_request(request) for request in result.scalars().all()]
+
+
+@router.get(
+    "/active-count",
+    response_model=CountResponse,
+    summary="Количество незавершённых заявок жильца",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"}},
+)
+async def active_requests_count(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CountResponse:
+    result = await db.execute(
+        select(func.count())
+        .select_from(Request)
+        .where(Request.user_id == current_user.id, Request.status != "done")
+    )
+    return CountResponse(count=int(result.scalar_one()))
+
+
+@router.delete(
+    "/{request_id}",
+    status_code=status.HTTP_403_FORBIDDEN,
+    summary="Отзыв отправленной заявки жильцом запрещён",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"},
+        status.HTTP_403_FORBIDDEN: {"description": "Отзыв заявки недоступен"},
+    },
+)
+async def withdraw_request(
+    request_id: int,
+    current_user: User = Depends(get_current_user),
+) -> None:
+    # Жилец не может отозвать уже отправленную заявку — только УК закрывает её.
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Отозвать отправленную заявку нельзя. Обратитесь в управляющую компанию.",
+    )

@@ -1,12 +1,3 @@
-"""initial schema
-
-Revision ID: 0001_initial
-Revises:
-Create Date: 2026-12-10 00:00:00.000000
-
-Чистая схема «Ясный Дом»: дома, пользователи, объявления, услуги,
-платежи, работы и заявки. Все данные привязаны к дому (houses).
-"""
 from typing import Sequence, Union
 
 from alembic import op

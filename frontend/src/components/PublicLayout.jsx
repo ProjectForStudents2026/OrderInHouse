@@ -3,8 +3,8 @@ import { IconArrowRight } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import Logo from './Logo.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
+import SnowToggle from './SnowToggle.jsx'
 
-/* Публичная оболочка: шапка с логотипом и центрированная область (A4) */
 export default function PublicLayout({ children, size = 'md' }) {
   const { setView, user, isAdmin } = useApp()
 
@@ -27,6 +27,7 @@ export default function PublicLayout({ children, size = 'md' }) {
                   Перейти в кабинет
                 </Button>
               )}
+              <SnowToggle />
               <ThemeToggle />
             </Group>
           </Group>

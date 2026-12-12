@@ -18,7 +18,6 @@ const TYPE_META = {
   work: { color: 'indigo', icon: IconCalendarStats }
 }
 
-/* Колокольчик уведомлений: счётчик непрочитанных и список с отметкой о прочтении */
 export default function NotificationsMenu() {
   const [opened, setOpened] = useState(false)
   const [count, setCount] = useState(0)
@@ -28,7 +27,7 @@ export default function NotificationsMenu() {
   const loadCount = useCallback(() => {
     api.get('/notifications/unread-count')
       .then(r => setCount(r?.count || 0))
-      .catch(() => { /* нет сессии — молча */ })
+      .catch(() => {  })
   }, [])
 
   useEffect(() => {
@@ -37,13 +36,22 @@ export default function NotificationsMenu() {
     return () => clearInterval(timer)
   }, [loadCount])
 
-  const loadList = useCallback(() => {
+  const loadList = useCallback(async () => {
     setLoading(true)
-    api.get('/notifications?limit=30')
-      .then(setItems)
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false))
-  }, [])
+    try {
+      const list = await api.get('/notifications?limit=30')
+      setItems(list)
+      if (list.some(n => !n.is_read)) {
+        try { await api.post('/notifications/read-all') } catch {  }
+        setItems(list.map(n => ({ ...n, is_read: true })))
+        loadCount()
+      }
+    } catch {
+      setItems([])
+    } finally {
+      setLoading(false)
+    }
+  }, [loadCount])
 
   function toggle() {
     const next = !opened
@@ -52,13 +60,13 @@ export default function NotificationsMenu() {
   }
 
   async function markAll() {
-    try { await api.post('/notifications/read-all') } catch { /* ignore */ }
+    try { await api.post('/notifications/read-all') } catch {  }
     setItems(prev => (prev || []).map(n => ({ ...n, is_read: true })))
     loadCount()
   }
 
   async function markOne(id) {
-    try { await api.post(`/notifications/${id}/read`) } catch { /* ignore */ }
+    try { await api.post(`/notifications/${id}/read`) } catch {  }
     setItems(prev => (prev || []).map(n => (n.id === id ? { ...n, is_read: true } : n)))
     loadCount()
   }

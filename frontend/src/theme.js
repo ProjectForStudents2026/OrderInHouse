@@ -1,6 +1,5 @@
 import { createTheme } from '@mantine/core'
 
-/* Единая тема «Ясный Дом»: основной цвет — teal, радиус md */
 export const theme = createTheme({
   primaryColor: 'teal',
   primaryShade: 6,

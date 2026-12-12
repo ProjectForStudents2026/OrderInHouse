@@ -1,11 +1,3 @@
-"""executors and notifications
-
-Revision ID: 0002_executors_notifications
-Revises: 0001_initial
-Create Date: 2026-12-10 12:00:00.000000
-
-Справочник исполнителей (мастеров) дома и адресные уведомления пользователей.
-"""
 from typing import Sequence, Union
 
 from alembic import op

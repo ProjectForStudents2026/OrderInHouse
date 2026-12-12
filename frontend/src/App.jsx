@@ -11,19 +11,16 @@ import Admin from './pages/Admin.jsx'
 export default function App() {
   const { view, user, isAdmin, authReady } = useApp()
 
-  /* Пока восстанавливается сессия — не мигаем главной страницей */
   if (!authReady) {
     return <Center mih="100vh"><Loader /></Center>
   }
 
-  /* Авторизованного пользователя с главной сразу отправляем в его кабинет */
   if (view === 'landing') {
     if (isAdmin) return <Admin />
     if (user) return <Resident />
     return <Landing />
   }
 
-  /* Защита экранов кабинетов */
   if (view === 'resident') return user ? <Resident /> : <Login />
   if (view === 'admin') return isAdmin ? <Admin /> : <AdminLogin />
 

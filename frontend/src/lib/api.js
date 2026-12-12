@@ -1,6 +1,3 @@
-/* Клиент REST API «Ясный Дом».
-   Все запросы идут на /api/* и проксируются Vite на FastAPI-бэкенд.
-   Кука сессии (JWT в HttpOnly) отправляется автоматически (credentials: 'include'). */
 
 const BASE = '/api'
 
@@ -47,7 +44,6 @@ export const api = {
   postForm: (path, form) => request(path, { method: 'POST', form })
 }
 
-/* Абсолютная ссылка на загруженный файл (проксируется через /uploads) */
 export function fileUrl(url) {
   if (!url) return ''
   return url.startsWith('http') ? url : `/api${url}`

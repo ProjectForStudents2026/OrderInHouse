@@ -4,7 +4,6 @@ import { useApp } from '../../context/AppContext.jsx'
 import { formatDate, rub, workStatusColor, workStatusLabel } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
 
-/* Объявления и события дома (данные бэкенда) */
 export default function News() {
   const { user } = useApp()
 

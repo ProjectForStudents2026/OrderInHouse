@@ -13,7 +13,6 @@ import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
 
-/* Оплата услуг дома — данные бэкенда */
 export default function Payments() {
   const { toast, user } = useApp()
   const { data: finance, loading: loadingF, error: errorF, reload: reloadF } = useApi('/me/finance')
@@ -82,7 +81,6 @@ export default function Payments() {
         </SimpleGrid>
       )}
 
-      {/* Блок оплаты */}
       <Card withBorder radius="lg" padding="lg" className="hero-card">
         <Group justify="space-between" wrap="wrap" gap="md">
           <Stack gap={4}>
@@ -106,7 +104,6 @@ export default function Payments() {
         </Group>
       </Card>
 
-      {/* Состав услуг */}
       <Card withBorder radius="lg" padding="lg">
         <Group gap="xs" mb="md">
           <ThemeIcon variant="light" color="grape" radius="md" size={30}><IconListDetails size={18} /></ThemeIcon>
@@ -138,7 +135,6 @@ export default function Payments() {
         )}
       </Card>
 
-      {/* История платежей */}
       <Card withBorder radius="lg" padding="lg">
         <Text fw={700} mb="md">История платежей</Text>
         {loadingP ? (

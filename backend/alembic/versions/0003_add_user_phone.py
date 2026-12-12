@@ -1,11 +1,3 @@
-"""add user phone
-
-Revision ID: 0003_add_user_phone
-Revises: 0002_executors_notifications
-Create Date: 2026-12-10 13:00:00.000000
-
-Телефон пользователя для личного кабинета.
-"""
 from typing import Sequence, Union
 
 from alembic import op

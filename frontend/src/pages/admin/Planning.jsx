@@ -10,7 +10,6 @@ import { rub, today, formatDate, workStatusColor, workStatusLabel } from '../../
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 
-/* Планирование работ дома — данные бэкенда */
 export default function Planning() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const { data, loading, error, reload } = useApi(
@@ -117,7 +116,6 @@ export default function Planning() {
         </Stack>
       )}
 
-      {/* Добавление работы */}
       <Modal opened={opened} onClose={closeForm} title="Добавить работу" centered size="lg">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
@@ -175,7 +173,6 @@ export default function Planning() {
         </form>
       </Modal>
 
-      {/* Подтверждение выполнения */}
       <Modal opened={confirmId !== null} onClose={() => setConfirmId(null)} title="Отметить работу выполненной?" centered size="sm">
         <Stack>
           <Text size="sm">Стоимость будет списана из казны дома.</Text>

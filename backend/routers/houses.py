@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
@@ -73,3 +73,26 @@ async def create_house(
     await db.commit()
     await db.refresh(house)
     return await build_house(db, house)
+
+
+@router.delete(
+    "/{house_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить дом из управления",
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Дом не найден"},
+    },
+)
+async def delete_house(
+    house_id: int,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    house = await db.get(House, house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
+
+    await db.execute(delete(User).where(User.house_id == house_id, User.role == "resident"))
+    await db.delete(house)
+    await db.commit()

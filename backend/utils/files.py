@@ -24,7 +24,6 @@ def photo_url(filename: str) -> str:
 
 
 def delete_photo(filename: str) -> None:
-    """Удаляет файл из папки загрузок, если он существует."""
     try:
         (UPLOAD_DIR / filename).unlink(missing_ok=True)
     except OSError:

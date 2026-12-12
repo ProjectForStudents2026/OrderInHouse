@@ -41,7 +41,6 @@ async def update_me(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="ФИО не может быть пустым"
             )
         current_user.fio = fio
-    # Телефон и электронная почта обязательны при изменении профиля
     phone = (payload.phone or "").strip()
     if not phone:
         raise HTTPException(
@@ -54,8 +53,7 @@ async def update_me(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Укажите электронную почту"
         )
     current_user.email = email
-    # Адресные данные квартиры редактируют только жильцы
-    if current_user.role == "resident":
+    if current_user.role == "admin":
         for field in ("entrance", "apartment_number", "floor"):
             value = getattr(payload, field)
             if value is not None:

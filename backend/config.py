@@ -3,8 +3,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# .env лежит рядом с этим файлом (backend/.env).
-# В Docker он не копируется в образ — переменные приходят из env_file, а load_dotenv их не перезаписывает.
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 
@@ -20,6 +18,20 @@ class Settings:
         self.jwt_algorithm = os.getenv("JWT_ALGORITHM", "HS256")
         self.access_token_expire_minutes = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
         self.port = int(os.getenv("PORT_FASTAPI", "8000"))
+        self.gigachat_credentials = os.getenv("GIGACHAT_CREDENTIALS", "")
+        self.gigachat_scope = os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
+        self.gigachat_verify_ssl = os.getenv("GIGACHAT_VERIFY_SSL_CERTS", "false").lower() == "true"
+        self.gigachat_models = [
+            model.strip()
+            for model in os.getenv("GIGACHAT_MODEL", "GigaChat").split(",")
+            if model.strip()
+        ]
+        self.mcp_url = os.getenv("MCP_URL", "")
+        self.mcp_tools = [
+            name.strip()
+            for name in os.getenv("MCP_TOOLS", "execute_sql").split(",")
+            if name.strip()
+        ]
         self.cors_origins = [
             origin.strip()
             for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")

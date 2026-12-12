@@ -13,7 +13,6 @@ const STATUS_OPTIONS = [
   { value: 'done', label: 'Завершено' }
 ]
 
-/* Обработка заявок жильцов дома — данные бэкенда */
 export default function Requests() {
   const { toast, activeHouseId } = useApp()
   const { data, loading, error, reload } = useApi(
@@ -28,12 +27,12 @@ export default function Requests() {
   const [status, setStatus] = useState('all')
 
   const activeExecutors = (executors || []).filter(e => e.status === 'active')
-  const executorOptions = activeExecutors.map(e => ({
-    value: e.fio,
-    label: e.specialization && e.specialization !== 'Прочее'
-      ? `${e.fio} · ${e.specialization}`
-      : e.fio
-  }))
+
+  // Исполнителей подбираем только по категории заявки:
+  // специализация исполнителя должна совпадать с категорией («Сантехника»/«Электрика»/«Прочее»).
+  const executorOptions = category => activeExecutors
+    .filter(e => e.specialization === category)
+    .map(e => ({ value: e.fio, label: e.fio }))
 
   const emergencyOpen = t => t.request_type === 'emergency' && t.status !== 'done'
 
@@ -80,7 +79,9 @@ export default function Requests() {
               <Group justify="space-between" wrap="wrap" gap="sm" align="flex-end">
                 <ExecutorField
                   value={t.executor}
-                  options={executorOptions}
+                  options={executorOptions(t.category)}
+                  category={t.category}
+                  disabled={t.status === 'done'}
                   onSave={v => patch(t.id, { executor: v }, 'Исполнитель назначен')}
                 />
                 <Group gap="xs">
@@ -104,8 +105,7 @@ export default function Requests() {
   )
 }
 
-/* Назначение исполнителя из справочника: выбор сохраняется сразу */
-function ExecutorField({ value, options, onSave }) {
+function ExecutorField({ value, options, category, onSave, disabled = false }) {
   const data = value && !options.some(o => o.value === value)
     ? [{ value, label: `${value} (вне справочника)` }, ...options]
     : options
@@ -113,13 +113,14 @@ function ExecutorField({ value, options, onSave }) {
   return (
     <Select
       label="Исполнитель"
-      placeholder="Не назначен"
+      placeholder={disabled ? 'Заявка завершена' : 'Не назначен'}
       data={data}
       value={value || null}
       onChange={v => { if (v && v !== (value || '')) onSave(v) }}
       searchable
-      clearable
-      nothingFoundMessage="Нет исполнителей — добавьте во вкладке «Исполнители»"
+      clearable={!disabled}
+      disabled={disabled}
+      nothingFoundMessage={`Нет исполнителей категории «${category}» — добавьте во вкладке «Исполнители»`}
       leftSection={<IconUserCheck size={16} />}
       w={280}
       aria-label="Исполнитель"

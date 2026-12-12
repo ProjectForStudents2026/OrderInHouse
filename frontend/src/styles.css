@@ -1,10 +1,8 @@
-/* Базовые стили поверх Mantine + печать отчёта (PDF) */
 
 html {
   scroll-behavior: smooth;
 }
 
-/* ==== Фон приложения ==== */
 body {
   background-color: var(--mantine-color-body);
   background-image:
@@ -15,7 +13,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Медленно плывущее мягкое свечение на фоне */
 body::after {
   content: '';
   position: fixed;
@@ -36,7 +33,6 @@ body::after {
   66% { transform: translate3d(-3%, 2.5%, 0) scale(0.96); }
 }
 
-/* Полупрозрачные шапка и панель с эффектом стекла */
 .mantine-AppShell-header,
 .mantine-AppShell-navbar,
 .mantine-AppShell-footer {
@@ -54,70 +50,33 @@ h1, h2, h3 {
   letter-spacing: -0.01em;
 }
 
-/* ==== Эффекты наведения ==== */
 
-/* Карточки: лёгкий подъём с подсветкой рамки */
 .mantine-Card-root {
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
-.mantine-Card-root:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 38px -20px rgba(0, 0, 0, 0.4);
-  border-color: var(--mantine-color-teal-4);
-}
-
-/* Карточки-показатели: подъём заметнее */
 .stat-card {
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--mantine-shadow-lg);
-}
-
-/* Кнопки: подъём и тень при наведении */
 .mantine-Button-root {
   transition: transform 130ms ease, box-shadow 130ms ease, background-color 130ms ease, border-color 130ms ease;
 }
 
-.mantine-Button-root:not([data-disabled]):hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55);
-}
-
-.mantine-Button-root:not([data-disabled]):active {
-  transform: translateY(0);
-  box-shadow: none;
-}
-
-/* Иконки-кнопки: лёгкое увеличение */
 .mantine-ActionIcon-root {
   transition: transform 130ms ease, background-color 130ms ease;
 }
 
-.mantine-ActionIcon-root:hover {
-  transform: scale(1.08);
-}
-
-/* Пункты меню: сдвиг при наведении */
 .mantine-NavLink-root {
   transition: background-color 140ms ease, transform 140ms ease, color 140ms ease;
 }
 
-.mantine-NavLink-root:hover {
-  transform: translateX(2px);
-}
-
-/* Приветственный (hero) блок с мягким градиентом */
 .hero-card {
   background:
     linear-gradient(135deg, var(--mantine-color-teal-light) 0%, transparent 55%),
     radial-gradient(420px 200px at 105% -20%, rgba(34, 193, 163, 0.20), transparent 70%);
 }
 
-/* Плавное появление содержимого страницы при переходе между разделами */
 .mantine-AppShell-main > * {
   animation: yd-fade-in 240ms ease both;
 }
@@ -127,18 +86,50 @@ h1, h2, h3 {
   to { opacity: 1; transform: none; }
 }
 
-/* Активный пункт меню — акцентная полоса слева */
 .mantine-NavLink-root[data-active] {
   box-shadow: inset 3px 0 0 var(--mantine-color-teal-6);
 }
 
-/* Элемент уведомления в списке */
 .yd-notif-item {
   transition: background-color 140ms ease;
 }
 
-.yd-notif-item:hover {
-  background-color: var(--mantine-color-default-hover) !important;
+/* Эффекты наведения включаем только на устройствах с курсором.
+   На телефоне hover «залипает» после касания, из-за чего иконки
+   и карточки выглядят сломанными. */
+@media (hover: hover) and (pointer: fine) {
+  .mantine-Card-root:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px -20px rgba(0, 0, 0, 0.4);
+    border-color: var(--mantine-color-teal-4);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--mantine-shadow-lg);
+  }
+
+  .mantine-Button-root:not([data-disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  .mantine-Button-root:not([data-disabled]):active {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+
+  .mantine-ActionIcon-root:hover {
+    transform: scale(1.08);
+  }
+
+  .mantine-NavLink-root:hover {
+    transform: translateX(2px);
+  }
+
+  .yd-notif-item:hover {
+    background-color: var(--mantine-color-default-hover) !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -160,7 +151,6 @@ h1, h2, h3 {
   }
 }
 
-/* Тонкий скроллбар */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--mantine-color-gray-4) transparent;
@@ -183,7 +173,6 @@ h1, h2, h3 {
   background-clip: content-box;
 }
 
-/* Элемент, видимый только при печати отчёта */
 .print-only {
   display: none;
 }
@@ -201,7 +190,6 @@ h1, h2, h3 {
     background: #fff;
   }
 
-  /* В режиме печати скрываем оболочку кабинета, печатаем только отчёт */
   .app-shell-header,
   .app-shell-navbar,
   .app-shell-footer {

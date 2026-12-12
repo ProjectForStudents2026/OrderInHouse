@@ -1,12 +1,19 @@
 import { useState } from 'react'
-import { Stack, Card, Group, Text, Title, Button, TextInput, Textarea, Loader, Alert } from '@mantine/core'
-import { IconSpeakerphone, IconAlertTriangle } from '@tabler/icons-react'
+import { Stack, Card, Group, Text, Title, Button, TextInput, Textarea, Select, Loader, Alert, ActionIcon, Tooltip } from '@mantine/core'
+import { IconSpeakerphone, IconAlertTriangle, IconTrash, IconClock } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { formatDate } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 
-/* Объявления дома — данные бэкенда */
+const TTL_OPTIONS = [
+  { value: 'none', label: 'Бессрочно' },
+  { value: '60', label: 'Через 1 час' },
+  { value: '1440', label: 'Через 24 часа' },
+  { value: '4320', label: 'Через 3 дня' },
+  { value: '10080', label: 'Через 7 дней' }
+]
+
 export default function Announcements() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const { data, loading, error, reload } = useApi(
@@ -16,6 +23,7 @@ export default function Announcements() {
 
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
+  const [ttl, setTtl] = useState('none')
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
 
@@ -34,15 +42,26 @@ export default function Announcements() {
       await api.post('/announcements', {
         house_id: activeHouseId,
         title: title.trim(),
-        body: text.trim()
+        body: text.trim(),
+        expires_in_minutes: ttl === 'none' ? null : Number(ttl)
       })
-      setTitle(''); setText(''); setErrors({})
+      setTitle(''); setText(''); setTtl('none'); setErrors({})
       toast('Объявление опубликовано')
       reload()
     } catch (e2) {
       toast(e2.message, 'err')
     } finally {
       setSending(false)
+    }
+  }
+
+  async function remove(announcement) {
+    try {
+      await api.delete(`/announcements/${announcement.id}`)
+      toast('Объявление удалено')
+      reload()
+    } catch (err) {
+      toast(err.message, 'err')
     }
   }
 
@@ -77,6 +96,17 @@ export default function Announcements() {
               withAsterisk
               aria-label="Текст объявления"
             />
+            <Select
+              label="Автоматическое удаление"
+              description="Объявление исчезнет само по истечении выбранного срока"
+              data={TTL_OPTIONS}
+              value={ttl}
+              onChange={v => setTtl(v || 'none')}
+              allowDeselect={false}
+              leftSection={<IconClock size={16} />}
+              w={{ base: '100%', sm: 280 }}
+              aria-label="Автоматическое удаление объявления"
+            />
             <Group justify="flex-end">
               <Button type="submit" loading={sending} leftSection={<IconSpeakerphone size={16} />}>Опубликовать</Button>
             </Group>
@@ -96,9 +126,24 @@ export default function Announcements() {
           <Stack gap="sm">
             {list.map(a => (
               <Card key={a.id} withBorder radius="md" padding="md">
-                <Text fw={700}>{a.title}</Text>
+                <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
+                  <Text fw={700} style={{ minWidth: 0 }}>{a.title}</Text>
+                  <Tooltip label="Удалить объявление">
+                    <ActionIcon variant="subtle" color="red" onClick={() => remove(a)} aria-label="Удалить объявление">
+                      <IconTrash size={17} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Group>
                 <Text size="sm" mt="xs">{a.body}</Text>
-                <Text size="xs" c="dimmed" mt="xs">{formatDate(a.created_at)}</Text>
+                <Group gap="md" mt="xs" wrap="wrap">
+                  <Text size="xs" c="dimmed">{formatDate(a.created_at)}</Text>
+                  {a.expires_at && (
+                    <Group gap={4} wrap="nowrap">
+                      <IconClock size={13} style={{ opacity: 0.6 }} />
+                      <Text size="xs" c="dimmed">Удалится: {formatDate(a.expires_at)}</Text>
+                    </Group>
+                  )}
+                </Group>
               </Card>
             ))}
           </Stack>

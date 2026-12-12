@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   IconHome, IconMessageChatbot,
   IconClipboardList, IconSpeakerphone, IconCreditCard
@@ -13,26 +12,28 @@ import News from './resident/News.jsx'
 import Profile from './resident/Profile.jsx'
 
 const SECTIONS = [
-  { value: 'dashboard', label: 'Главная', icon: IconHome },
-  { value: 'bot', label: 'ИИ-бот', icon: IconMessageChatbot },
-  { value: 'requests', label: 'Мои заявки', icon: IconClipboardList },
-  { value: 'payments', label: 'Оплата услуг', icon: IconCreditCard },
-  { value: 'news', label: 'Объявления', icon: IconSpeakerphone }
+  { value: 'dashboard', label: 'Главная', shortLabel: 'Главная', icon: IconHome },
+  { value: 'bot', label: 'Чат-бот', shortLabel: 'Чат', icon: IconMessageChatbot },
+  { value: 'requests', label: 'Мои заявки', shortLabel: 'Заявки', icon: IconClipboardList },
+  { value: 'payments', label: 'Оплата услуг', shortLabel: 'Оплата', icon: IconCreditCard },
+  { value: 'news', label: 'Объявления', shortLabel: 'Новости', icon: IconSpeakerphone }
 ]
 
 export default function Resident() {
-  const { user } = useApp()
-  const [section, setSection] = useState('dashboard')
+  const { user, route, navigate } = useApp()
+  const go = (s) => navigate('resident/' + s)
+  const known = SECTIONS.some(s => s.value === route.section) || route.section === 'profile'
+  const section = route.name === 'resident' && known ? route.section : 'dashboard'
 
   if (!user) return null
 
   return (
-    <AppFrame sections={SECTIONS} value={section} onChange={setSection}>
+    <AppFrame sections={SECTIONS} value={section} onChange={go}>
       {section === 'dashboard' && (
         <Dashboard
-          onGoRequests={() => setSection('requests')}
-          onGoNews={() => setSection('news')}
-          onGoPayments={() => setSection('payments')}
+          onGoRequests={() => go('requests')}
+          onGoNews={() => go('news')}
+          onGoPayments={() => go('payments')}
         />
       )}
       {section === 'bot' && <Bot />}

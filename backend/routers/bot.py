@@ -23,5 +23,5 @@ async def ask_bot(
     db: AsyncSession = Depends(get_db),
 ) -> BotResponse:
     house = await db.get(House, house_id)
-    answer = await answer_question(db, current_user, house, payload.question)
+    answer = await answer_question(current_user, house, payload.question)
     return BotResponse(answer=answer)
