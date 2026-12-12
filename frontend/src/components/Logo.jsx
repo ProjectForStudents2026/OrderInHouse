@@ -1,18 +1,15 @@
-import { Group, ThemeIcon, Text } from '@mantine/core'
-import { IconSunHigh } from '@tabler/icons-react'
+import { Group, Text } from '@mantine/core'
+import logoUrl from '../assets/logo.png'
 
 export default function Logo({ onClick, large }) {
+  const size = large ? 40 : 34
   return (
     <Group gap="xs" wrap="nowrap" style={{ cursor: onClick ? 'pointer' : 'default' }} onClick={onClick}>
-      <ThemeIcon
-        size={large ? 40 : 34}
-        radius="md"
-        variant="gradient"
-        gradient={{ from: 'teal.6', to: 'green.5', deg: 135 }}
-        style={{ boxShadow: '0 6px 16px rgba(12, 166, 120, 0.35)' }}
-      >
-        <IconSunHigh size={large ? 23 : 21} stroke={1.8} />
-      </ThemeIcon>
+      <img
+        src={logoUrl}
+        alt="Ясный Дом"
+        style={{ display: 'block', height: size, width: 'auto' }}
+      />
       <Text fw={800} size={large ? 22 : 19}>Ясный Дом</Text>
     </Group>
   )

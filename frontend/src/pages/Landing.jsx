@@ -1,13 +1,26 @@
-import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Group, List } from '@mantine/core'
+import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Group, List, Box } from '@mantine/core'
 import { IconUser, IconBuildingSkyscraper, IconInfoCircle, IconCheck } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
+import fonUrl from '../assets/fon.jpg'
 
 export default function Landing() {
   const { setView } = useApp()
 
   return (
     <PublicLayout size="lg">
+      <Box
+        aria-hidden
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: -1,
+          backgroundImage: `url(${fonUrl})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
       <Stack gap="lg">
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
           <Card withBorder radius="lg" padding="xl" h="100%">
