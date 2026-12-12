@@ -36,7 +36,7 @@ export default function Landing() {
                 style={{
                   display: 'block',
                   width: '100%',
-                  maxWidth: 440,
+                  maxWidth: 350,
                   height: 'auto',
                   marginInline: 'auto',
                   WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%)',
