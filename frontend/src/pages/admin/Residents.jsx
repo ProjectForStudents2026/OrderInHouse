@@ -111,7 +111,7 @@ export default function Residents() {
                     {r.floor && r.floor !== '-' ? `, этаж ${r.floor}` : ''}
                   </Text>
                 </Stack>
-                <Badge color={residentColor(r.status)}>{residentStatusLabel(r.status)}</Badge>
+                <Badge color={residentColor(r.status)} style={{ flexShrink: 0 }}>{residentStatusLabel(r.status)}</Badge>
               </Group>
 
               <Group justify="space-between" mt="md" gap="xs">

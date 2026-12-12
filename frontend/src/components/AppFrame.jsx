@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   AppShell, Badge, Group, Indicator, NavLink, Drawer, Stack, Text,
-  UnstyledButton, Menu, Popover
+  UnstyledButton, Menu
 } from '@mantine/core'
 import { useMediaQuery, useDisclosure } from '@mantine/hooks'
 import { IconLogout, IconDots, IconUserCircle } from '@tabler/icons-react'
@@ -39,7 +39,6 @@ function useActiveRequestsCount() {
 export default function AppFrame({ sections, value, onChange, children }) {
   const { user, isAdmin, authUser, signOut } = useApp()
   const isMobile = useMediaQuery('(max-width: 48em)')
-  const [moreOpened, more] = useDisclosure(false)
   const [profileOpened, profile] = useDisclosure(false)
   const requestsCount = useActiveRequestsCount()
 
@@ -158,44 +157,39 @@ export default function AppFrame({ sections, value, onChange, children }) {
               />
             ))}
             {hiddenSections.length > 0 && (
-              <Popover
-                opened={moreOpened}
-                onChange={o => (o ? more.open() : more.close())}
+              <Menu
                 position="top-end"
                 offset={10}
                 radius="md"
                 shadow="md"
                 withinPortal
+                floatingStrategy="fixed"
               >
-                <Popover.Target>
+                <Menu.Target>
                   <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>
-                    <BottomTab icon={IconDots} label="Ещё" active={moreActive} onClick={more.toggle} />
+                    <BottomTab icon={IconDots} label="Ещё" active={moreActive} />
                   </div>
-                </Popover.Target>
-                <Popover.Dropdown p={4}>
+                </Menu.Target>
+                <Menu.Dropdown p={4}>
                   <Stack gap={2}>
                     {hiddenSections.map(s => (
-                      <UnstyledButton
+                      <Menu.Item
                         key={s.value}
-                        onClick={() => { onChange(s.value); more.close() }}
+                        leftSection={<s.icon size={18} />}
+                        onClick={() => onChange(s.value)}
                         aria-current={value === s.value ? 'page' : undefined}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          padding: '7px 10px',
                           borderRadius: 8,
-                          background: value === s.value ? 'var(--mantine-color-teal-light)' : 'transparent',
+                          background: value === s.value ? 'var(--mantine-color-teal-light)' : undefined,
                           color: value === s.value ? 'var(--mantine-color-teal-7)' : undefined
                         }}
                       >
-                        <s.icon size={18} />
                         <Text size="sm" fw={value === s.value ? 600 : 400}>{s.label}</Text>
-                      </UnstyledButton>
+                      </Menu.Item>
                     ))}
                   </Stack>
-                </Popover.Dropdown>
-              </Popover>
+                </Menu.Dropdown>
+              </Menu>
             )}
           </Group>
         </AppShell.Footer>
