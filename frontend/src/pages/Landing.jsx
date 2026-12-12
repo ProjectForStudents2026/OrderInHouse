@@ -45,7 +45,7 @@ export default function Landing() {
           <img
             src={fonUrl}
             alt="Ясный Дом"
-            style={{ display: 'block', width: '100%', maxWidth: 400, height: 'auto' }}
+            style={{ display: 'block', width: '100%', maxWidth: 340, height: 'auto' }}
           />
         </Box>
       </Stack>
