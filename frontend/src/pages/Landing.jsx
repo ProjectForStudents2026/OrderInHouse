@@ -2,7 +2,7 @@ import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Box } from '@m
 import { IconUser, IconBuildingSkyscraper } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
-import fonUrl from '../assets/fon.jpg'
+import fonUrl from '../assets/fon.png'
 
 export default function Landing() {
   const { setView } = useApp()
@@ -41,11 +41,11 @@ export default function Landing() {
           </Card>
         </SimpleGrid>
 
-        <Box>
+        <Box style={{ display: 'flex', justifyContent: 'center' }}>
           <img
             src={fonUrl}
             alt="Ясный Дом"
-            style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 'var(--mantine-radius-lg)' }}
+            style={{ display: 'block', width: '100%', maxWidth: 400, height: 'auto' }}
           />
         </Box>
       </Stack>
