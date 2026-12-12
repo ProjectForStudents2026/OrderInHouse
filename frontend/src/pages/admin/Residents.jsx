@@ -75,17 +75,19 @@ export default function Residents() {
         <Text size="sm" c="dimmed">{activeHouse?.address} · одобрение, блокировка и удаление регистраций</Text>
       </Stack>
 
-      <SegmentedControl
-        value={filter}
-        onChange={setFilter}
-        data={[
-          { value: 'all', label: 'Все' },
-          { value: 'pending', label: 'На проверке' },
-          { value: 'approved', label: 'Одобрены' },
-          { value: 'rejected', label: 'Отклонены' },
-          { value: 'blocked', label: 'Заблокированы' }
-        ]}
-      />
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <SegmentedControl
+          value={filter}
+          onChange={setFilter}
+          data={[
+            { value: 'all', label: 'Все' },
+            { value: 'pending', label: 'На проверке' },
+            { value: 'approved', label: 'Одобрены' },
+            { value: 'rejected', label: 'Отклонены' },
+            { value: 'blocked', label: 'Заблокированы' }
+          ]}
+        />
+      </div>
 
       {loading ? (
         <Group justify="center" py="xl"><Loader /></Group>

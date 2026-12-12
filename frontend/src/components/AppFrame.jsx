@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
-  AppShell, Badge, Group, Indicator, NavLink, Drawer, Stack, Text,
+  AppShell, Badge, Group, Indicator, NavLink, Stack, Text,
   UnstyledButton, Menu
 } from '@mantine/core'
-import { useMediaQuery, useDisclosure } from '@mantine/hooks'
+import { useMediaQuery } from '@mantine/hooks'
 import { IconLogout, IconDots, IconUserCircle } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import { api, fileUrl } from '../lib/api.js'
@@ -39,7 +39,6 @@ function useActiveRequestsCount() {
 export default function AppFrame({ sections, value, onChange, children }) {
   const { user, isAdmin, authUser, signOut } = useApp()
   const isMobile = useMediaQuery('(max-width: 48em)')
-  const [profileOpened, profile] = useDisclosure(false)
   const requestsCount = useActiveRequestsCount()
 
   const residentHouse = user && !isAdmin ? user.houseAddress : null
@@ -78,44 +77,42 @@ export default function AppFrame({ sections, value, onChange, children }) {
             <NotificationsMenu />
             <SnowToggle />
             <ThemeToggle />
-            {isMobile ? (
-              <UnstyledButton type="button" aria-label="Профиль" onClick={profile.open}>
-                <ProfileBlock
-                  role={isAdmin ? 'admin' : 'resident'}
-                  name={authUser?.fio}
-                  avatarUrl={authUser?.avatar_url ? fileUrl(authUser.avatar_url) : null}
-                  compact
-                />
-              </UnstyledButton>
-            ) : (
-              <Menu position="bottom-end" withArrow shadow="md" width={220}>
-                <Menu.Target>
-                  <UnstyledButton aria-label="Профиль">
-                    <ProfileBlock
-                      role={isAdmin ? 'admin' : 'resident'}
-                      name={authUser?.fio}
-                      avatarUrl={authUser?.avatar_url ? fileUrl(authUser.avatar_url) : null}
-                    />
-                  </UnstyledButton>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Label truncate>{authUser?.fio || (isAdmin ? 'Администратор УК' : 'Жилец')}</Menu.Label>
-                  <Menu.Item
-                    leftSection={<IconUserCircle size={16} />}
-                    onClick={() => onChange('profile')}
-                  >
-                    Личный кабинет
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconLogout size={16} />}
-                    color="red"
-                    onClick={signOut}
-                  >
-                    Выйти
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            )}
+            <Menu
+              position="bottom-end"
+              offset={10}
+              radius="md"
+              shadow="md"
+              withinPortal
+              floatingStrategy="fixed"
+              width={220}
+            >
+              <Menu.Target>
+                <UnstyledButton aria-label="Профиль">
+                  <ProfileBlock
+                    role={isAdmin ? 'admin' : 'resident'}
+                    name={authUser?.fio}
+                    avatarUrl={authUser?.avatar_url ? fileUrl(authUser.avatar_url) : null}
+                    compact={isMobile}
+                  />
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label truncate>{authUser?.fio || (isAdmin ? 'Администратор УК' : 'Жилец')}</Menu.Label>
+                <Menu.Item
+                  leftSection={<IconUserCircle size={16} />}
+                  onClick={() => onChange('profile')}
+                >
+                  Личный кабинет
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<IconLogout size={16} />}
+                  color="red"
+                  onClick={signOut}
+                >
+                  Выйти
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Group>
       </AppShell.Header>
@@ -194,31 +191,6 @@ export default function AppFrame({ sections, value, onChange, children }) {
           </Group>
         </AppShell.Footer>
       )}
-
-      <Drawer opened={profileOpened} onClose={profile.close} title="Профиль" position="bottom" size="auto">
-        <Stack gap={6}>
-          <ProfileBlock
-            role={isAdmin ? 'admin' : 'resident'}
-            name={authUser?.fio}
-            avatarUrl={authUser?.avatar_url ? fileUrl(authUser.avatar_url) : null}
-          />
-          <NavLink
-            label="Личный кабинет"
-            leftSection={<IconUserCircle size={18} />}
-            onClick={() => { profile.close(); onChange('profile') }}
-            variant="light"
-            style={{ borderRadius: 8 }}
-          />
-          <NavLink
-            label="Выйти"
-            color="red"
-            leftSection={<IconLogout size={18} />}
-            onClick={() => { profile.close(); signOut() }}
-            variant="light"
-            style={{ borderRadius: 8 }}
-          />
-        </Stack>
-      </Drawer>
     </AppShell>
   )
 }

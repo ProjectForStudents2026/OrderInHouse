@@ -62,7 +62,9 @@ export default function Requests() {
         <Text size="sm" c="dimmed">Открытые экстренные — первыми</Text>
       </Stack>
 
-      <SegmentedControl value={status} onChange={setStatus} data={STATUS_OPTIONS} />
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <SegmentedControl value={status} onChange={setStatus} data={STATUS_OPTIONS} />
+      </div>
 
       {loading ? (
         <Group justify="center" py="xl"><Loader /></Group>
