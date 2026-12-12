@@ -39,8 +39,6 @@ export default function Landing() {
                   maxWidth: 290,
                   height: 'auto',
                   marginInline: 'auto',
-                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%)',
-                  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%)',
                 }}
               />
             </Box>
