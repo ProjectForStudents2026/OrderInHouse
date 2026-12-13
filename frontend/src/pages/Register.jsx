@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
   Card, Stack, Title, Text, TextInput, PasswordInput, Button, Checkbox,
-  FileInput, Anchor, Group, SimpleGrid, Alert, Autocomplete, Loader
+  FileInput, Anchor, Group, SimpleGrid, Alert, Autocomplete, Loader, Select
 } from '@mantine/core'
 import { IconUpload, IconAlertTriangle, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import { api } from '../lib/api.js'
 import PublicLayout from '../components/PublicLayout.jsx'
 import AgreementModal from '../components/AgreementModal.jsx'
-import AddressSelect from '../components/AddressSelect.jsx'
 
 export default function Register() {
   const { setView } = useApp()
@@ -19,12 +18,9 @@ export default function Register() {
   const [fio, setFio] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
-  const [address, setAddress] = useState('')
-  const [city, setCity] = useState('')
-  const [street, setStreet] = useState('')
-  const [houseNumber, setHouseNumber] = useState('')
-  const [cityFias, setCityFias] = useState('')
-  const [streetFias, setStreetFias] = useState('')
+  const [houseId, setHouseId] = useState(null)
+  const [houseOptions, setHouseOptions] = useState([])
+  const [housesLoading, setHousesLoading] = useState(true)
   const [entrance, setEntrance] = useState('')
   const [apartmentNumber, setApartmentNumber] = useState('')
   const [floor, setFloor] = useState('')
@@ -58,16 +54,22 @@ export default function Register() {
     return () => clearTimeout(timer)
   }, [fio])
 
+  useEffect(() => {
+    let active = true
+    api.get('/houses/available')
+      .then(list => { if (active) setHouseOptions(list.map(h => ({ value: String(h.id), label: h.address }))) })
+      .catch(() => { if (active) setHouseOptions([]) })
+      .finally(() => { if (active) setHousesLoading(false) })
+    return () => { active = false }
+  }, [])
+
   function validate() {
     const e = {}
     if (!username.trim()) e.username = 'Укажите логин'
     if (!fio.trim()) e.fio = 'Укажите ФИО'
     if (!phone.trim()) e.phone = 'Укажите телефон'
     if (!email.trim()) e.email = 'Укажите электронную почту'
-    if (!address.trim()) e.address = 'Укажите адрес'
-    else if (!city.trim() || !street.trim() || !houseNumber.trim()) {
-      e.address = 'Выберите адрес из подсказок или введите его как «город, улица, дом»'
-    }
+    if (!houseId) e.houseId = 'Выберите дом'
     if (!entrance.trim()) e.entrance = 'Укажите подъезд'
     if (!apartmentNumber.trim()) e.apartmentNumber = 'Укажите квартиру'
     if (!floor.trim()) e.floor = 'Укажите этаж'
@@ -88,17 +90,6 @@ export default function Register() {
 
     setLoading(true)
     try {
-      if (!streetFias) {
-        const params = new URLSearchParams({ street: street.trim() })
-        if (cityFias) params.set('city_fias_id', cityFias)
-        else params.set('city', city.trim())
-        const check = await api.get(`/address/verify-street?${params.toString()}`)
-        if (check && check.valid === false) {
-          setErrors({ street: 'Улица не найдена в указанном городе. Выберите вариант из подсказок.' })
-          return
-        }
-      }
-
       const fd = new FormData()
       fd.append('secret_key', secretKey.trim())
       fd.append('username', username.trim())
@@ -106,9 +97,7 @@ export default function Register() {
       fd.append('fio', fio.trim())
       fd.append('phone', phone.trim())
       fd.append('email', email.trim())
-      fd.append('city', city.trim())
-      fd.append('street', street.trim())
-      fd.append('house_number', houseNumber.trim())
+      fd.append('house_id', houseId)
       fd.append('entrance', entrance.trim())
       fd.append('apartment_number', apartmentNumber.trim())
       fd.append('floor', floor.trim())
@@ -180,13 +169,20 @@ export default function Register() {
               />
             </SimpleGrid>
 
-            <AddressSelect
-              value={address}
-              onChange={({ address: a, city: c, street: s, house: h, cityFias: cf, streetFias: sf }) => {
-                setAddress(a); setCity(c); setStreet(s); setHouseNumber(h)
-                setCityFias(cf); setStreetFias(sf)
-              }}
-              error={errors.address}
+            <Select
+              label="Дом"
+              description="Выберите дом из списка, добавленных УК"
+              value={houseId}
+              onChange={setHouseId}
+              data={houseOptions}
+              error={errors.houseId}
+              disabled={housesLoading || houseOptions.length === 0}
+              rightSection={housesLoading ? <Loader size="xs" /> : null}
+              placeholder={!housesLoading && houseOptions.length === 0 ? 'Дома ещё не добавлены' : 'Выберите дом'}
+              nothingFoundMessage="Ничего не найдено"
+              searchable
+              withAsterisk
+              aria-label="Дом"
             />
 
             <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">

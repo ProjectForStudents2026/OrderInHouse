@@ -1,19 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import House, User, UserPhoto
 from utils.files import save_photo
-from utils.finance import (
-    DEFAULT_APARTMENTS_COUNT,
-    DEFAULT_MARGIN_PERCENT,
-    DEFAULT_MONTHLY_FEE,
-    add_default_services,
-    build_address,
-)
 from utils.notifications import notify_admins
 from utils.schemas import LoginRequest, RegisterRequest, UserResponse
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
@@ -31,7 +24,7 @@ router = APIRouter(prefix="/auth", tags=["Авторизация"])
     responses={
         status.HTTP_409_CONFLICT: {"description": "Логин уже занят"},
         status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
-        status.HTTP_400_BAD_REQUEST: {"description": "Загруженный файл не является изображением"}
+        status.HTTP_400_BAD_REQUEST: {"description": "Дом не найден или файл не является изображением"}
     },
 )
 async def register(
@@ -52,19 +45,9 @@ async def register(
     if result.scalar_one_or_none() is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Логин уже занят")
 
-    address = build_address(form.city, form.street, form.house_number)
-    house_result = await db.execute(select(House).where(func.lower(House.address) == address.lower()))
-    house = house_result.scalar_one_or_none()
+    house = await db.get(House, form.house_id)
     if house is None:
-        house = House(
-            address=address,
-            apartments_count=DEFAULT_APARTMENTS_COUNT,
-            monthly_fee=DEFAULT_MONTHLY_FEE,
-            margin_percent=DEFAULT_MARGIN_PERCENT,
-        )
-        db.add(house)
-        await db.flush()
-        await add_default_services(db, house.id)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Дом не найден. Выберите дом из списка.")
 
     user = User(
         username=form.username,

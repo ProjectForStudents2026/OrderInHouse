@@ -5,10 +5,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models import BudgetItem, Payment, Work
 
-DEFAULT_MONTHLY_FEE = 5000
-DEFAULT_APARTMENTS_COUNT = 5
-DEFAULT_MARGIN_PERCENT = 5
-
 DEFAULT_SERVICES = [
     {"name": "Уборка территории", "cost_price": 4000, "margin": 400, "period": "ежемесячно"},
     {"name": "Вывоз мусора", "cost_price": 5000, "margin": 500, "period": "ежемесячно"},
@@ -18,10 +14,6 @@ DEFAULT_SERVICES = [
 
 def format_money(value: int) -> str:
     return f"{value:,}".replace(",", " ") + " ₽"
-
-
-def build_address(city: str, street: str, house_number: str) -> str:
-    return f"г. {city.strip()}, ул. {street.strip()}, д. {house_number.strip()}"
 
 
 async def add_default_services(db: AsyncSession, house_id: int) -> None:

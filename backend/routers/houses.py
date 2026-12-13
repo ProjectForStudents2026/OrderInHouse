@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.connection import get_db
 from database.models import House, User
 from utils.finance import add_default_services, treasury
-from utils.schemas import HouseCreate, HouseResponse
+from utils.schemas import HouseCreate, HouseOption, HouseResponse
 from utils.security import get_current_admin
 
 router = APIRouter(prefix="/houses", tags=["Дома"])
@@ -40,6 +40,16 @@ async def list_houses(
 ) -> list[HouseResponse]:
     result = await db.execute(select(House).order_by(House.address))
     return [await build_house(db, house) for house in result.scalars().all()]
+
+
+@router.get(
+    "/available",
+    response_model=list[HouseOption],
+    summary="Список домов для выбора при регистрации",
+)
+async def available_houses(db: AsyncSession = Depends(get_db)) -> list[House]:
+    result = await db.execute(select(House).order_by(House.address))
+    return list(result.scalars().all())
 
 
 @router.post(

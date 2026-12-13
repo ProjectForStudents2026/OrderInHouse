@@ -11,9 +11,7 @@ class RegisterRequest(BaseModel):
     fio: str = Field(..., description="ФИО жильца", examples=["Иванов Иван Иванович"])
     phone: str = Field(..., min_length=1, max_length=32, description="Телефон", examples=["+7 900 000-00-00"])
     email: str = Field(..., min_length=1, max_length=255, description="Электронная почта", examples=["ivan@example.com"])
-    city: str = Field(..., description="Город", examples=["Пенза"])
-    street: str = Field(..., description="Улица", examples=["Приборостроителей"])
-    house_number: str = Field(..., description="Номер дома", examples=["3"])
+    house_id: int = Field(..., description="Идентификатор дома из списка домов в управлении УК")
     entrance: str = Field(..., description="Номер подъезда", examples=["1"])
     apartment_number: str = Field(..., description="Номер квартиры", examples=["4"])
     floor: str = Field(..., description="Этаж", examples=["5"])
@@ -65,6 +63,13 @@ class HouseCreate(BaseModel):
     apartments_count: int = Field(0, ge=0, le=500, description="Количество квартир в доме")
     monthly_fee: int = Field(5000, gt=0, description="Ежемесячный взнос с квартиры, ₽")
     margin_percent: int = Field(5, ge=0, le=50, description="Фиксированная маржа УК, %")
+
+
+class HouseOption(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(..., description="Идентификатор дома")
+    address: str = Field(..., description="Адрес дома")
 
 
 class HouseResponse(BaseModel):
