@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { Stack, Skeleton } from '@mantine/core'
 import {
   IconLayoutGrid, IconUsers, IconCash, IconTools,
-  IconCalendarStats, IconSpeakerphone, IconBuildingSkyscraper
+  IconCalendarStats, IconSpeakerphone, IconBuildingSkyscraper, IconUsersGroup
 } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import AppFrame from '../components/AppFrame.jsx'
@@ -10,21 +9,23 @@ import Overview from './admin/Overview.jsx'
 import Residents from './admin/Residents.jsx'
 import Payments from './admin/Payments.jsx'
 import Requests from './admin/Requests.jsx'
+import Executors from './admin/Executors.jsx'
 import Planning from './admin/Planning.jsx'
 import Announcements from './admin/Announcements.jsx'
 import Houses from './admin/Houses.jsx'
+import Profile from './resident/Profile.jsx'
 
 const SECTIONS = [
-  { value: 'overview', label: 'Обзор', icon: IconLayoutGrid },
-  { value: 'residents', label: 'Жильцы', icon: IconUsers },
-  { value: 'payments', label: 'Платежи', icon: IconCash },
-  { value: 'requests', label: 'Заявки', icon: IconTools },
-  { value: 'planning', label: 'Работы', icon: IconCalendarStats },
-  { value: 'announcements', label: 'Объявления', icon: IconSpeakerphone },
-  { value: 'houses', label: 'Дома', icon: IconBuildingSkyscraper }
+  { value: 'overview', label: 'Обзор', shortLabel: 'Обзор', icon: IconLayoutGrid },
+  { value: 'residents', label: 'Жильцы', shortLabel: 'Жильцы', icon: IconUsers },
+  { value: 'executors', label: 'Исполнители', shortLabel: 'Люди', icon: IconUsersGroup },
+  { value: 'payments', label: 'Платежи', shortLabel: 'Платежи', icon: IconCash },
+  { value: 'requests', label: 'Заявки', shortLabel: 'Заявки', icon: IconTools },
+  { value: 'planning', label: 'Работы', shortLabel: 'Работы', icon: IconCalendarStats },
+  { value: 'announcements', label: 'Объявления', shortLabel: 'Новости', icon: IconSpeakerphone },
+  { value: 'houses', label: 'Дома', shortLabel: 'Дома', icon: IconBuildingSkyscraper }
 ]
 
-/* Пока идёт смена дома — показываем скелетон, а не данные прошлого дома (A3/A7) */
 function SwitchSkeleton({ switching, children }) {
   if (!switching) return children
   return (
@@ -36,15 +37,19 @@ function SwitchSkeleton({ switching, children }) {
 }
 
 export default function Admin() {
-  const { activeHouseId, setActiveHouseId, switching } = useApp()
-  const [section, setSection] = useState('overview')
+  const { activeHouseId, switching, route, navigate } = useApp()
+  const go = (s) => navigate('admin/' + s)
+  const known = SECTIONS.some(s => s.value === route.section) || route.section === 'profile'
+  const section = route.name === 'admin' && known ? route.section : 'overview'
 
   function renderSection() {
     switch (section) {
       case 'overview':
-        return <Overview onOpenHouse={id => { setActiveHouseId(id); setSection('payments') }} />
+        return <Overview onChange={go} />
       case 'residents':
         return <SwitchSkeleton switching={switching}><Residents key={activeHouseId} /></SwitchSkeleton>
+      case 'executors':
+        return <SwitchSkeleton switching={switching}><Executors key={activeHouseId} /></SwitchSkeleton>
       case 'payments':
         return <SwitchSkeleton switching={switching}><Payments key={activeHouseId} /></SwitchSkeleton>
       case 'requests':
@@ -54,14 +59,16 @@ export default function Admin() {
       case 'announcements':
         return <SwitchSkeleton switching={switching}><Announcements key={activeHouseId} /></SwitchSkeleton>
       case 'houses':
-        return <Houses onAdded={() => setSection('overview')} />
+        return <Houses onAdded={() => go('overview')} />
+      case 'profile':
+        return <Profile />
       default:
         return null
     }
   }
 
   return (
-    <AppFrame sections={SECTIONS} value={section} onChange={setSection}>
+    <AppFrame sections={SECTIONS} value={section} onChange={go}>
       {renderSection()}
     </AppFrame>
   )

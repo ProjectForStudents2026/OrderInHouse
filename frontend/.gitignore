@@ -1,22 +1,11 @@
-# Зависимости
 node_modules/
-
-# Сборка
 dist/
 dist-ssr/
-
-# Логи
 *.log
 npm-debug.log*
-
-# Временные файлы Vite
 vite.config.js.timestamp-*.mjs
-
-# Кэш и локальные файлы
 .vite/
 *.local
-
-# Редакторы и ОС
 .vscode/*
 !.vscode/extensions.json
 .idea/

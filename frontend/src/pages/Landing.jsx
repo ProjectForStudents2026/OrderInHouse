@@ -1,95 +1,80 @@
-import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid } from '@mantine/core'
-import { IconUser, IconBuildingSkyscraper, IconCoins, IconChartPie, IconTool } from '@tabler/icons-react'
+import { Card, Stack, Title, Text, Button, ThemeIcon, SimpleGrid, Box } from '@mantine/core'
+import { IconUser, IconBuildingSkyscraper } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
-import { money } from '../lib/utils.js'
-import { treasury } from '../lib/db.js'
 import PublicLayout from '../components/PublicLayout.jsx'
-import Stat from '../components/Stat.jsx'
+import fonUrl from '../assets/fon.png'
 
 export default function Landing() {
-  const { db, setView } = useApp()
-
-  const totalTreasury = db.houses.reduce((s, h) => s + treasury(db, h.id), 0)
-  const totalApartments = db.houses.reduce((s, h) => s + h.apartments, 0)
-  const firstHouse = db.houses[0]
+  const { setView } = useApp()
 
   return (
     <PublicLayout size="lg">
-      <Stack gap="xl">
-        <Card withBorder radius="lg" padding="xl">
-          <Stack align="center" gap="sm">
-            <Title order={1} ta="center">Ясный Дом</Title>
-            <Text c="dimmed" ta="center" maw={620}>
-              Связь жильцов и Управляющей Компании: заявки на ремонт, объявления дома
-              и подтверждение оплаты взноса.
-            </Text>
-          </Stack>
+      <Stack gap="lg">
+        <Card
+          withBorder
+          radius="lg"
+          padding="xl"
+          style={{
+            overflow: 'hidden',
+            backgroundImage:
+              'linear-gradient(135deg, rgba(12,166,120,0.16), rgba(34,139,230,0.08) 55%, transparent 85%)',
+          }}
+        >
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl" style={{ alignItems: 'center' }}>
+            <Stack gap="xs">
+              <Title order={1} fw={800}>Ясный Дом</Title>
+              <Text c="dimmed">
+                Прозрачное управление многоквартирным домом: казна и расшифровка расходов,
+                заявки с контролем статуса, объявления и ИИ-помощник по данным вашего дома.
+              </Text>
+            </Stack>
+            <Box>
+              <img
+                src={fonUrl}
+                alt=""
+                aria-hidden
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  maxWidth: 290,
+                  height: 'auto',
+                  marginInline: 'auto',
+                }}
+              />
+            </Box>
+          </SimpleGrid>
         </Card>
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-          <Card withBorder radius="lg" padding="xl">
-            <Stack align="center" gap="sm">
-              <ThemeIcon size={48} radius="md" variant="light"><IconUser size={24} /></ThemeIcon>
+          <Card withBorder radius="lg" padding="xl" h="100%">
+            <Stack align="center" gap="sm" h="100%">
+              <ThemeIcon size={52} radius="md" variant="light"><IconUser size={26} /></ThemeIcon>
               <Title order={3}>Жильцам</Title>
-              <Text c="dimmed" ta="center" size="sm">
-                Регистрация и вход в личный кабинет: заявки, объявления дома и оплата взноса.
+              <Text c="dimmed" ta="center" size="sm" style={{ flex: 1 }}>
+                Личный кабинет: аварийные и плановые заявки, финансы дома,
+                объявления и оплата взноса.
               </Text>
               <Button fullWidth onClick={() => setView('register')}>Зарегистрироваться</Button>
               <Button fullWidth variant="default" onClick={() => setView('login')}>Войти</Button>
             </Stack>
           </Card>
 
-          <Card withBorder radius="lg" padding="xl">
-            <Stack align="center" gap="sm">
-              <ThemeIcon size={48} radius="md" variant="light" color="grape">
-                <IconBuildingSkyscraper size={24} />
+          <Card withBorder radius="lg" padding="xl" h="100%">
+            <Stack align="center" gap="sm" h="100%">
+              <ThemeIcon size={52} radius="md" variant="light" color="grape">
+                <IconBuildingSkyscraper size={26} />
               </ThemeIcon>
               <Title order={3}>Управляющей компании</Title>
-              <Text c="dimmed" ta="center" size="sm">
-                Панель управления домами: жильцы, платежи, заявки и планирование работ.
+              <Text c="dimmed" ta="center" size="sm" style={{ flex: 1 }}>
+                Панель управления домами: жильцы, платежи, заявки,
+                работы и объявления.
               </Text>
               <Button fullWidth variant="light" color="grape" onClick={() => setView('adminLogin')}>
-                Вход для УК
+                Войти для УК
               </Button>
             </Stack>
           </Card>
         </SimpleGrid>
-
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
-          <Card withBorder radius="md" padding="lg">
-            <ThemeIcon variant="light" mb="sm"><IconCoins size={20} /></ThemeIcon>
-            <Text fw={700} mb={4}>Финансовая прозрачность</Text>
-            <Text size="sm" c="dimmed">
-              Казна дома, доходы и расходы, себестоимость и фиксированная маржа — всё открыто жильцам.
-            </Text>
-          </Card>
-          <Card withBorder radius="md" padding="lg">
-            <ThemeIcon variant="light" mb="sm" color="blue"><IconChartPie size={20} /></ThemeIcon>
-            <Text fw={700} mb={4}>Контроль издержек</Text>
-            <Text size="sm" c="dimmed">
-              Калькулятор доходов и расходов с детализацией по каждой услуге. Экспорт отчёта в PDF.
-            </Text>
-          </Card>
-          <Card withBorder radius="md" padding="lg">
-            <ThemeIcon variant="light" mb="sm" color="orange"><IconTool size={20} /></ThemeIcon>
-            <Text fw={700} mb={4}>Заявки и коммуникация</Text>
-            <Text size="sm" c="dimmed">
-              Подача экстренных и плановых заявок, отслеживание статуса и ИИ-бот для справок о финансах.
-            </Text>
-          </Card>
-        </SimpleGrid>
-
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
-          <Stat label="Домов в управлении" value={db.houses.length} hint="под контролем УК" />
-          <Stat label="Квартир всего" value={`${totalApartments} кв.`} hint="во всех домах" />
-          <Stat label="Взнос с квартиры" value={money(firstHouse?.monthlyFee || 0)} color="blue" hint="в месяц" />
-          <Stat label="Казна всех домов" value={money(totalTreasury)} color="teal" hint="общая сумма" />
-        </SimpleGrid>
-
-        <Text c="dimmed" size="sm" ta="center">
-          Демо-доступ: жилец — выберите свой дом, квартиру 1 и пароль <b>demo1234</b>;
-          УК — логин <b>admin</b>, пароль <b>admin123</b>.
-        </Text>
       </Stack>
     </PublicLayout>
   )

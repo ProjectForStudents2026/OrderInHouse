@@ -1,28 +1,34 @@
-import { Stack, Card, Group, Text, Title, Button, SimpleGrid, Badge, Alert, ThemeIcon } from '@mantine/core'
-import { IconAlertTriangle, IconCheck, IconTool } from '@tabler/icons-react'
+import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon } from '@mantine/core'
+import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { money, curMonth, monthName } from '../../lib/utils.js'
-import { treasury, isPaid, getHouse, announcementsForHouse } from '../../lib/db.js'
-import Stat from '../../components/Stat.jsx'
+import { rub } from '../../lib/utils.js'
+import { useApi } from '../../lib/useApi.js'
 
-/* Главная жильца (A5) */
-export default function Dashboard({ onGoRequests, onGoNews }) {
-  const { db, user } = useApp()
+export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
+  const { user } = useApp()
 
-  const house = getHouse(db, user.houseId)
-  const paid = isPaid(db, user.houseId, user.apartment)
-  const due = paid ? 0 : (house?.monthlyFee || 0)
-  const kazna = treasury(db, user.houseId)
-  const m = curMonth()
-  const news = announcementsForHouse(db, user.houseId)
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
+  const { data: announcements, loading: loadingA } = useApi('/announcements')
+  const { data: finance } = useApi('/me/finance')
+  const news = (announcements || []).slice(0, 3)
+  const due = finance?.amount_due || 0
 
   return (
     <Stack gap="lg">
-      <Stack gap={2}>
-        <Title order={2}>Здравствуйте, {user.fio}</Title>
-        <Text size="sm" c="dimmed">Квартира {user.apartment} · {house?.address}</Text>
-      </Stack>
+      <Card radius="lg" padding="lg" className="hero-card" withBorder>
+        <Group justify="space-between" wrap="wrap" gap="md">
+          <Stack gap={4}>
+            <Text fw={800} fz={26} lh={1.1} style={{ letterSpacing: '-0.02em' }}>
+              Здравствуйте, {user.fio}
+            </Text>
+            <Text size="sm" c="dimmed">
+              Квартира {user.apartment} · {user.houseAddress}
+            </Text>
+          </Stack>
+          <ThemeIcon size={54} radius="xl" variant="light" color="teal">
+            <IconTool size={28} />
+          </ThemeIcon>
+        </Group>
+      </Card>
 
       {user.status === 'pending' && (
         <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
@@ -30,65 +36,56 @@ export default function Dashboard({ onGoRequests, onGoNews }) {
         </Alert>
       )}
 
-      <Button
-        color="red"
-        size="md"
-        fullWidth
-        leftSection={<IconTool size={20} />}
-        onClick={onGoRequests}
-        styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-      >
-        Создать заявку: вызвать мастера
-      </Button>
-
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-        <Stat
-          label={`К оплате за ${monthName(m)}`}
-          value={money(due)}
-          color={due ? 'blue' : 'teal'}
-          hint={paid ? 'Взнос оплачен' : 'Взнос не оплачен'}
-        />
-        <Stat label="Казна дома" value={money(kazna)} color="teal" hint="Общая сумма по всем квартирам" />
-      </SimpleGrid>
-
-      <Card withBorder radius="md" padding="lg">
-        <Text fw={700}>Ваша оплата · {monthName(m)}</Text>
-        <Text size="sm" c="dimmed" mb="md">
-          Видна только ваша квартира. Оплаты других квартир не раскрываются
-        </Text>
-        <Group
-          gap="xs"
-          wrap="nowrap"
-          p="xs"
-          style={{
-            border: '1px solid var(--mantine-color-gray-2)',
-            borderRadius: 10,
-            background: 'var(--mantine-color-teal-0)'
-          }}
+      <Group grow align="stretch">
+        <Button
+          color="red"
+          size="md"
+          leftSection={<IconTool size={20} />}
+          onClick={onGoRequests}
+          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
         >
-          <ThemeIcon size={22} radius="xl" variant="light" color={paid ? 'teal' : 'gray'}>
-            {paid ? <IconCheck size={14} /> : <IconAlertTriangle size={14} />}
-          </ThemeIcon>
-          <Text size="sm" fw={700}>Кв. {user.apartment}</Text>
-        </Group>
-      </Card>
+          Вызвать мастера
+        </Button>
+        <Button
+          size="md"
+          variant={due > 0 ? 'gradient' : 'light'}
+          gradient={{ from: 'teal', to: 'cyan', deg: 135 }}
+          leftSection={<IconCreditCard size={20} />}
+          onClick={onGoPayments}
+          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
+        >
+          {due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}
+        </Button>
+      </Group>
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="md">
-          <Text fw={700}>Объявления</Text>
-          <Button size="compact-sm" variant="subtle" onClick={onGoNews}>Все новости</Button>
+          <Group gap="xs">
+            <ThemeIcon variant="light" color="grape" radius="md" size={30}><IconSpeakerphone size={18} /></ThemeIcon>
+            <Text fw={700}>Объявления</Text>
+          </Group>
+          <Button
+            size="compact-sm"
+            variant="subtle"
+            rightSection={<IconArrowRight size={15} />}
+            onClick={onGoNews}
+          >
+            Все новости
+          </Button>
         </Group>
-        {news.length === 0 ? (
+        {loadingA ? (
+          <Group justify="center" py="md"><Loader size="sm" /></Group>
+        ) : news.length === 0 ? (
           <Text c="dimmed" size="sm">Пока нет объявлений</Text>
         ) : (
           <Stack gap="sm">
             {news.map(a => (
               <Card key={a.id} withBorder radius="md" padding="md">
-                <Group justify="space-between" wrap="nowrap">
+                <Group gap="xs" mb={4}>
+                  <Badge size="xs" variant="light" color="teal">Новость</Badge>
                   <Text fw={600}>{a.title}</Text>
-                  {a.houseId === null && <Badge color="gray" variant="light">Для всех домов</Badge>}
                 </Group>
-                <Text size="sm" mt={4}>{a.text}</Text>
+                <Text size="sm">{a.body}</Text>
               </Card>
             ))}
           </Stack>

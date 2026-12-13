@@ -3,7 +3,6 @@ import { IconMailCheck } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
-/* Экран «Заявка отправлена» (A4) */
 export default function RegisterDone() {
   const { setView } = useApp()
 
@@ -17,7 +16,7 @@ export default function RegisterDone() {
           <Title order={3} ta="center">Заявка отправлена</Title>
           <Text c="dimmed" ta="center" size="sm">
             Ваша регистрация поступила в управляющую компанию. После проверки данных
-            (ФИО, квартиры и квитанции) доступ к личному кабинету будет открыт.
+            (ФИО, адреса и подтверждающего документа) доступ к личному кабинету будет открыт.
           </Text>
           <Center mt="sm" w="100%">
             <Button fullWidth onClick={() => setView('login')}>Перейти ко входу</Button>

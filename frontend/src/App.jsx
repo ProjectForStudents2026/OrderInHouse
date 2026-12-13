@@ -1,3 +1,4 @@
+import { Center, Loader } from '@mantine/core'
 import { useApp } from './context/AppContext.jsx'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/Login.jsx'
@@ -8,9 +9,18 @@ import AdminLogin from './pages/AdminLogin.jsx'
 import Admin from './pages/Admin.jsx'
 
 export default function App() {
-  const { view, user, isAdmin } = useApp()
+  const { view, user, isAdmin, authReady } = useApp()
 
-  /* Защита экранов кабинетов */
+  if (!authReady) {
+    return <Center mih="100vh"><Loader /></Center>
+  }
+
+  if (view === 'landing') {
+    if (isAdmin) return <Admin />
+    if (user) return <Resident />
+    return <Landing />
+  }
+
   if (view === 'resident') return user ? <Resident /> : <Login />
   if (view === 'admin') return isAdmin ? <Admin /> : <AdminLogin />
 

@@ -1,17 +1,55 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import settings
-from routers import announcements, auth, users
+from routers import (
+    address,
+    admin,
+    announcements,
+    auth,
+    bot,
+    executors,
+    finance,
+    houses,
+    notifications,
+    requests,
+    uploads,
+    users,
+    works,
+)
+from utils import mcp_client
+from utils.bot import load_schema, probe_models
 
 import uvicorn
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await mcp_client.start()
+    await load_schema()
+    asyncio.create_task(probe_models())
+    yield
+    await mcp_client.stop()
+
+
 TAGS_METADATA = [
     {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
+    {"name": "Адреса", "description": "Подсказки адреса (город, улица, дом) для форм регистрации и добавления домов."},
     {"name": "Пользователи", "description": "Данные текущего авторизованного пользователя."},
+    {"name": "Дома", "description": "Дома в управлении компании: список и создание."},
     {"name": "Объявления", "description": "Лента новостей и уведомлений УК для жильцов дома."},
+    {"name": "Финансы", "description": "Казна дома, услуги, личный кабинет жильца и выгрузка отчёта в PDF."},
+    {"name": "Заявки", "description": "Подача заявок жильцами и отслеживание их статусов."},
+    {"name": "Работы", "description": "План работ и смета по дому."},
+    {"name": "ИИ-бот", "description": "Ответы на вопросы жильцов по данным дома."},
+    {"name": "Администрирование", "description": "Управление домом: заявки жильцов, платежи и работы (только администратор УК)."},
+    {"name": "Исполнители", "description": "Справочник исполнителей (мастеров) дома: управление списком подрядчиков (только администратор УК)."},
+    {"name": "Уведомления", "description": "Адресные уведомления пользователя и отметка о прочтении."},
     {"name": "Служебные", "description": "Служебные методы проверки работоспособности."},
 ]
 
@@ -23,6 +61,7 @@ app = FastAPI(
     docs_url="/docs" if settings.dev_mode else None,
     redoc_url="/redoc" if settings.dev_mode else None,
     openapi_url="/openapi.json" if settings.dev_mode else None,
+    lifespan=lifespan,
 )
 
 
@@ -56,8 +95,19 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(address.router)
 app.include_router(users.router)
+app.include_router(houses.router)
 app.include_router(announcements.router)
+app.include_router(finance.router)
+app.include_router(requests.router)
+app.include_router(works.router)
+app.include_router(bot.router)
+app.include_router(admin.router)
+app.include_router(executors.router)
+app.include_router(notifications.router)
+
+app.include_router(uploads.router)
 
 
 @app.get("/health", tags=["Служебные"], summary="Проверка работоспособности")

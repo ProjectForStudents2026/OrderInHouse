@@ -1,59 +1,71 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, TextInput, ScrollArea,
-  Alert, Paper
+  Paper
 } from '@mantine/core'
-import { IconSend, IconAlertTriangle } from '@tabler/icons-react'
-import { useApp } from '../../context/AppContext.jsx'
-import { botAnswer, BOT_GREETING, BOT_CONFIGURED } from '../../lib/bot.js'
+import { IconSend } from '@tabler/icons-react'
+import { api } from '../../lib/api.js'
+
+const GREETING = 'Здравствуйте! Я помогу с работами по дому и вашими заявками. Спросите, например: «Какие работы запланированы?», «Статус моих заявок».'
 
 const SUGGESTIONS = [
-  'Сколько денег в кассе?',
-  'Какие расходы у дома?',
-  'Какие планируются работы?',
-  'Какая маржа у УК?'
+  'Какие работы запланированы?',
+  'Статус моих заявок',
+  'Как подать заявку?'
 ]
 
-/* ИИ-бот «Ясный Дом» (A4, UC-4) */
+const STORAGE_KEY = 'yd.botChat'
+
+function loadMessages() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length) return parsed
+    }
+  } catch {  }
+  return [{ role: 'bot', text: GREETING }]
+}
+
 export default function Bot() {
-  const { db, user } = useApp()
-  const [messages, setMessages] = useState([{ role: 'bot', text: BOT_GREETING }])
+  const [messages, setMessages] = useState(loadMessages)
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const viewport = useRef(null)
 
   useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)) } catch {  }
+  }, [messages])
+
+  useEffect(() => {
     if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight
   }, [messages, loading])
 
-  function send(question) {
+  async function send(question) {
     const q = String(question ?? text).trim()
-    if (!q || loading || !BOT_CONFIGURED) return
+    if (!q || loading) return
     setMessages(prev => [...prev, { role: 'user', text: q }])
     setText('')
     setLoading(true)
-    /* Небольшая задержка имитирует обработку запроса ботом */
-    setTimeout(() => {
-      const answer = botAnswer(q, db, user.houseId)
-      setMessages(prev => [...prev, { role: 'bot', text: answer }])
+    try {
+      const res = await api.post('/bot/ask', { question: q })
+      setMessages(prev => [...prev, { role: 'bot', text: res.answer }])
+    } catch (err) {
+      setMessages(prev => [...prev, { role: 'bot', text: 'Не удалось получить ответ: ' + err.message }])
+    } finally {
       setLoading(false)
-    }, 500)
+    }
   }
-
-  const disabled = loading || !BOT_CONFIGURED
 
   return (
     <Stack gap="lg">
       <Stack gap={2}>
-        <Title order={2}>ИИ-бот «Ясный Дом»</Title>
-        <Text size="sm" c="dimmed">Задайте вопрос о финансах дома — бот отвечает по данным вашего дома</Text>
+        <Title order={2}>Чат-бот «Ясный Дом»</Title>
+        <Text size="sm" c="dimmed">Задайте вопрос о работах по дому и статусе ваших заявок</Text>
+        <Text size="xs" c="dimmed" mt={4}>
+          Это нейросеть — она может ошибаться. Проверяйте важную информацию.
+        </Text>
       </Stack>
-
-      {!BOT_CONFIGURED && (
-        <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
-          Бот не настроен: не указан API-ключ. Ответы временно недоступны.
-        </Alert>
-      )}
 
       <Card withBorder radius="md" padding="lg">
         <ScrollArea.Autosize mah={380} viewportRef={viewport} type="auto">
@@ -64,7 +76,7 @@ export default function Bot() {
                   radius="md"
                   p="sm"
                   maw="80%"
-                  bg={m.role === 'user' ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-gray-1)'}
+                  bg={m.role === 'user' ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-default-hover)'}
                   c={m.role === 'user' ? 'white' : undefined}
                 >
                   <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{m.text}</Text>
@@ -73,7 +85,7 @@ export default function Bot() {
             ))}
             {loading && (
               <Group justify="flex-start">
-                <Paper radius="md" p="sm" bg="var(--mantine-color-gray-1)">
+                <Paper radius="md" p="sm" bg="var(--mantine-color-default-hover)">
                   <Text size="sm" c="dimmed">Бот печатает…</Text>
                 </Paper>
               </Group>
@@ -83,7 +95,7 @@ export default function Bot() {
 
         <Group gap="xs" mt="md" wrap="wrap">
           {SUGGESTIONS.map(s => (
-            <Button key={s} size="compact-sm" variant="light" onClick={() => send(s)} disabled={disabled}>
+            <Button key={s} size="compact-sm" variant="light" onClick={() => send(s)} disabled={loading}>
               {s}
             </Button>
           ))}
@@ -95,11 +107,11 @@ export default function Bot() {
               value={text}
               onChange={e => setText(e.currentTarget.value)}
               placeholder="Введите вопрос…"
-              disabled={disabled}
+              disabled={loading}
               style={{ flex: 1 }}
               aria-label="Вопрос боту"
             />
-            <Button type="submit" leftSection={<IconSend size={16} />} loading={loading} disabled={!BOT_CONFIGURED}>
+            <Button type="submit" leftSection={<IconSend size={16} />} loading={loading}>
               Спросить
             </Button>
           </Group>

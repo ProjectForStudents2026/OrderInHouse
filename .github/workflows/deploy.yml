@@ -1,0 +1,33 @@
+name: Деплой на сервер
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Выкатка на сервер
+    runs-on: ubuntu-latest
+    steps:
+      - name: Обновление кода и пересборка контейнеров
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: 22
+          command_timeout: 20m
+          script: |
+            sudo -i bash <<'EOF'
+            set -e
+            cd /opt/orderinhouse
+            git fetch --prune origin main
+            git reset --hard origin/main
+            docker compose up -d --build --force-recreate
+            docker compose ps
+            EOF
