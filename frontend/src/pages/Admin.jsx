@@ -1,7 +1,8 @@
 import { Stack, Skeleton } from '@mantine/core'
 import {
   IconLayoutGrid, IconUsers, IconCash, IconTools,
-  IconCalendarStats, IconSpeakerphone, IconBuildingSkyscraper, IconUsersGroup
+  IconCalendarStats, IconSpeakerphone, IconBuildingSkyscraper, IconUsersGroup,
+  IconMessage2
 } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import AppFrame from '../components/AppFrame.jsx'
@@ -9,6 +10,7 @@ import Overview from './admin/Overview.jsx'
 import Residents from './admin/Residents.jsx'
 import Payments from './admin/Payments.jsx'
 import Requests from './admin/Requests.jsx'
+import Chats from './admin/Chats.jsx'
 import Executors from './admin/Executors.jsx'
 import Planning from './admin/Planning.jsx'
 import Announcements from './admin/Announcements.jsx'
@@ -21,6 +23,7 @@ const SECTIONS = [
   { value: 'executors', label: 'Исполнители', shortLabel: 'Люди', icon: IconUsersGroup },
   { value: 'payments', label: 'Платежи', shortLabel: 'Платежи', icon: IconCash },
   { value: 'requests', label: 'Заявки', shortLabel: 'Заявки', icon: IconTools },
+  { value: 'chats', label: 'Чат', shortLabel: 'Чат', icon: IconMessage2 },
   { value: 'planning', label: 'Работы', shortLabel: 'Работы', icon: IconCalendarStats },
   { value: 'announcements', label: 'Объявления', shortLabel: 'Новости', icon: IconSpeakerphone },
   { value: 'houses', label: 'Дома', shortLabel: 'Дома', icon: IconBuildingSkyscraper }
@@ -54,6 +57,8 @@ export default function Admin() {
         return <SwitchSkeleton switching={switching}><Payments key={activeHouseId} /></SwitchSkeleton>
       case 'requests':
         return <SwitchSkeleton switching={switching}><Requests key={activeHouseId} /></SwitchSkeleton>
+      case 'chats':
+        return <SwitchSkeleton switching={switching}><Chats key={activeHouseId} /></SwitchSkeleton>
       case 'planning':
         return <SwitchSkeleton switching={switching}><Planning key={activeHouseId} /></SwitchSkeleton>
       case 'announcements':

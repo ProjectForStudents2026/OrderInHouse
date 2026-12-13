@@ -1,7 +1,8 @@
-import { SimpleGrid, Stack, Text, Title, Group, Loader, Alert, ThemeIcon, Button, Card } from '@mantine/core'
+import { SimpleGrid, Stack, Text, Title, Group, Loader, Alert, ThemeIcon, Button, Card, Menu } from '@mantine/core'
 import {
   IconAlertTriangle, IconWallet, IconUsers, IconClipboardList,
-  IconBuildingSkyscraper, IconCash, IconTools, IconSpeakerphone
+  IconBuildingSkyscraper, IconCash, IconTools, IconSpeakerphone,
+  IconDownload, IconFileSpreadsheet, IconFileTypePdf
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
@@ -86,6 +87,29 @@ export default function Overview({ onChange }) {
             <Button variant="light" color="grape" leftSection={<IconSpeakerphone size={16} />} onClick={() => onChange('announcements')}>
               Объявление
             </Button>
+            <Menu shadow="md" width={200} position="bottom-end">
+              <Menu.Target>
+                <Button variant="light" color="teal" leftSection={<IconDownload size={16} />}>
+                  Экспорт финансов
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  component="a"
+                  href={`/api/finance/export.csv?house_id=${activeHouseId}`}
+                  leftSection={<IconFileSpreadsheet size={16} />}
+                >
+                  Таблица (Excel)
+                </Menu.Item>
+                <Menu.Item
+                  component="a"
+                  href={`/api/finance/export.pdf?house_id=${activeHouseId}`}
+                  leftSection={<IconFileTypePdf size={16} />}
+                >
+                  PDF
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Card>
       )}

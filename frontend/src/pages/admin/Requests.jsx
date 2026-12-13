@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Stack, Card, Group, Text, Title, Select, Button, SegmentedControl, Loader, Alert } from '@mantine/core'
-import { IconAlertTriangle, IconUserCheck } from '@tabler/icons-react'
+import { Stack, Card, Group, Text, Title, Select, Button, SegmentedControl, Loader, Alert, Menu } from '@mantine/core'
+import { IconAlertTriangle, IconUserCheck, IconDownload, IconFileSpreadsheet, IconFileTypePdf } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
@@ -57,10 +57,35 @@ export default function Requests() {
 
   return (
     <Stack gap="lg">
-      <Stack gap={2}>
-        <Title order={2}>Заявки жильцов</Title>
-        <Text size="sm" c="dimmed">Открытые экстренные — первыми</Text>
-      </Stack>
+      <Group justify="space-between" align="flex-start" wrap="wrap">
+        <Stack gap={2}>
+          <Title order={2}>Заявки жильцов</Title>
+          <Text size="sm" c="dimmed">Открытые экстренные — первыми</Text>
+        </Stack>
+        <Menu shadow="md" width={200} position="bottom-end">
+          <Menu.Target>
+            <Button variant="light" size="xs" leftSection={<IconDownload size={16} />}>
+              Экспорт
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item
+              component="a"
+              href={`/api/admin/requests/export?house_id=${activeHouseId}`}
+              leftSection={<IconFileSpreadsheet size={16} />}
+            >
+              Таблица (Excel)
+            </Menu.Item>
+            <Menu.Item
+              component="a"
+              href={`/api/admin/requests/export.pdf?house_id=${activeHouseId}`}
+              leftSection={<IconFileTypePdf size={16} />}
+            >
+              PDF
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Group>
 
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <SegmentedControl value={status} onChange={setStatus} data={STATUS_OPTIONS} />

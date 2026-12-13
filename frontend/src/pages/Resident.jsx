@@ -1,11 +1,12 @@
 import {
-  IconHome, IconMessageChatbot,
+  IconHome, IconMessageChatbot, IconMessage2,
   IconClipboardList, IconSpeakerphone, IconCreditCard
 } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import AppFrame from '../components/AppFrame.jsx'
 import Dashboard from './resident/Dashboard.jsx'
 import Bot from './resident/Bot.jsx'
+import Chat from './resident/Chat.jsx'
 import MyRequests from './resident/MyRequests.jsx'
 import Payments from './resident/Payments.jsx'
 import News from './resident/News.jsx'
@@ -13,7 +14,8 @@ import Profile from './resident/Profile.jsx'
 
 const SECTIONS = [
   { value: 'dashboard', label: 'Главная', shortLabel: 'Главная', icon: IconHome },
-  { value: 'bot', label: 'Чат-бот', shortLabel: 'Чат', icon: IconMessageChatbot },
+  { value: 'bot', label: 'Чат-бот', shortLabel: 'Чат-бот', icon: IconMessageChatbot },
+  { value: 'chat', label: 'Чат', shortLabel: 'Чат', icon: IconMessage2 },
   { value: 'requests', label: 'Мои заявки', shortLabel: 'Заявки', icon: IconClipboardList },
   { value: 'payments', label: 'Оплата услуг', shortLabel: 'Оплата', icon: IconCreditCard },
   { value: 'news', label: 'Объявления', shortLabel: 'Новости', icon: IconSpeakerphone }
@@ -37,6 +39,7 @@ export default function Resident() {
         />
       )}
       {section === 'bot' && <Bot />}
+      {section === 'chat' && <Chat />}
       {section === 'requests' && <MyRequests />}
       {section === 'payments' && <Payments />}
       {section === 'news' && <News />}

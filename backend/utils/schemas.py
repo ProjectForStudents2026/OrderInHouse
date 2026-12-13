@@ -284,3 +284,54 @@ class CountResponse(BaseModel):
 class PayRequest(BaseModel):
     amount: int | None = Field(None, gt=0, description="Сумма к оплате, ₽ (по умолчанию — текущая задолженность)")
 
+
+class ChatMessageCreate(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000, description="Текст сообщения")
+
+
+class ChatMessageResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int = Field(..., description="Идентификатор сообщения")
+    sender: str = Field(..., description="Отправитель: resident или admin")
+    sender_name: str | None = Field(None, description="ФИО отправителя")
+    text: str = Field(..., description="Текст сообщения")
+    created_at: datetime = Field(..., description="Дата отправки")
+
+
+class ChatContact(BaseModel):
+    fio: str | None = Field(None, description="ФИО представителя УК")
+    phone: str | None = Field(None, description="Телефон УК")
+    email: str | None = Field(None, description="Электронная почта УК")
+
+
+class ResidentChatResponse(BaseModel):
+    status: str = Field("none", description="Статус чата: none, open или closed")
+    messages: list[ChatMessageResponse] = Field(default_factory=list, description="Сообщения чата")
+    contact: ChatContact = Field(default_factory=ChatContact, description="Контакты УК для связи")
+
+
+class ChatThreadItem(BaseModel):
+    thread_id: int = Field(..., description="Идентификатор чата")
+    user_id: int = Field(..., description="Идентификатор жильца")
+    fio: str = Field(..., description="ФИО жильца")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
+    status: str = Field(..., description="Статус чата: open или closed")
+    unread: int = Field(0, description="Непрочитанных сообщений от жильца")
+    last_message: str | None = Field(None, description="Последнее сообщение")
+    last_at: datetime | None = Field(None, description="Дата последнего сообщения")
+
+
+class AdminChatResponse(BaseModel):
+    thread_id: int = Field(..., description="Идентификатор чата")
+    user_id: int = Field(..., description="Идентификатор жильца")
+    fio: str = Field(..., description="ФИО жильца")
+    apartment_number: str | None = Field(None, description="Номер квартиры")
+    status: str = Field(..., description="Статус чата: open или closed")
+    messages: list[ChatMessageResponse] = Field(default_factory=list, description="Сообщения чата")
+
+
+class AdminChatCreate(BaseModel):
+    user_id: int = Field(..., description="Идентификатор жильца, которому пишем")
+    text: str = Field(..., min_length=1, max_length=2000, description="Текст сообщения")
+

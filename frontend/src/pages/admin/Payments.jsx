@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, Select, NumberInput,
-  SimpleGrid, Table, Loader, Alert
+  SimpleGrid, Table, Loader, Alert, Menu
 } from '@mantine/core'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import {
+  IconAlertTriangle, IconDownload, IconFileSpreadsheet, IconFileTypePdf
+} from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub, curMonth, monthName, today, formatDate } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
@@ -111,7 +113,32 @@ export default function Payments() {
       </Card>
 
       <Card withBorder radius="md" padding="lg">
-        <Text fw={700} mb="md">История платежей</Text>
+        <Group justify="space-between" mb="md">
+          <Text fw={700}>История платежей</Text>
+          <Menu shadow="md" width={200} position="bottom-end">
+            <Menu.Target>
+              <Button variant="light" size="xs" leftSection={<IconDownload size={16} />}>
+                Экспорт
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                component="a"
+                href={`/api/admin/payments/export?house_id=${activeHouseId}`}
+                leftSection={<IconFileSpreadsheet size={16} />}
+              >
+                Таблица (Excel)
+              </Menu.Item>
+              <Menu.Item
+                component="a"
+                href={`/api/admin/payments/export.pdf?house_id=${activeHouseId}`}
+                leftSection={<IconFileTypePdf size={16} />}
+              >
+                PDF
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
         {loadingP ? (
           <Group justify="center" py="md"><Loader size="sm" /></Group>
         ) : errorP ? (

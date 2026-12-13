@@ -1,15 +1,21 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import Payment, Request, User, Work
+from database.models import ChatMessage, ChatThread, House, Payment, Request, User, Work
 from routers.requests import build_request
+from utils.csv import csv_response
 from utils.files import photo_url
 from utils.notifications import notify, notify_house_residents
+from utils.report import build_table_pdf
 from utils.schemas import (
+    AdminChatCreate,
+    AdminChatResponse,
+    ChatMessageResponse,
+    ChatThreadItem,
     PhotoResponse,
     CountResponse,
     PaymentCreate,
@@ -162,6 +168,70 @@ async def list_payments(
     return list(result.scalars().all())
 
 
+PAYMENT_HEADERS = ["ID", "Дата", "Квартира", "Сумма"]
+
+
+async def _house_title(db: AsyncSession, house_id: int) -> str:
+    house = await db.get(House, house_id)
+    return house.address if house else f"Дом #{house_id}"
+
+
+async def _payment_rows(db: AsyncSession, house_id: int) -> list[list]:
+    result = await db.execute(
+        select(Payment)
+        .where(Payment.house_id == house_id)
+        .order_by(Payment.paid_at, Payment.id)
+    )
+    return [
+        [
+            payment.id,
+            payment.paid_at.strftime("%d.%m.%Y") if payment.paid_at else "",
+            payment.apartment_number,
+            payment.amount,
+        ]
+        for payment in result.scalars().all()
+    ]
+
+
+@router.get(
+    "/payments/export",
+    summary="Выгрузка платежей дома в CSV",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_payments(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    rows = [PAYMENT_HEADERS] + await _payment_rows(db, house_id)
+    return csv_response(rows, "payments.csv")
+
+
+@router.get(
+    "/payments/export.pdf",
+    summary="Выгрузка платежей дома в PDF",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_payments_pdf(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    pdf_bytes = build_table_pdf(
+        "Платежи дома",
+        f"{await _house_title(db, house_id)} · сформировано {date.today():%d.%m.%Y}",
+        PAYMENT_HEADERS,
+        await _payment_rows(db, house_id),
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="payments.pdf"'},
+    )
+
+
 @router.post(
     "/payments",
     response_model=PaymentResponse,
@@ -233,6 +303,85 @@ async def list_requests(
         query = query.where(Request.status == status_filter)
     result = await db.execute(query)
     return [build_request(request) for request in result.scalars().all()]
+
+
+REQUEST_STATUS_LABELS = {"sent": "Отправлено", "in_progress": "В работе", "done": "Завершено"}
+REQUEST_TYPE_LABELS = {"emergency": "Аварийная", "planned": "Плановая"}
+REQUEST_HEADERS = [
+    "ID", "Дата", "ФИО", "Квартира", "Категория", "Тип", "Статус", "Исполнитель", "Описание",
+]
+
+
+async def _request_rows(
+    db: AsyncSession, house_id: int, status_filter: str | None
+) -> list[list]:
+    query = (
+        select(Request)
+        .join(User, Request.user_id == User.id)
+        .where(User.house_id == house_id)
+        .order_by(Request.created_at.desc(), Request.id.desc())
+    )
+    if status_filter:
+        query = query.where(Request.status == status_filter)
+    result = await db.execute(query)
+    rows = []
+    for request in result.scalars().all():
+        resident = request.resident
+        rows.append(
+            [
+                request.id,
+                request.created_at.strftime("%d.%m.%Y") if request.created_at else "",
+                resident.fio if resident else "",
+                resident.apartment_number if resident else "",
+                request.category,
+                REQUEST_TYPE_LABELS.get(request.request_type, request.request_type),
+                REQUEST_STATUS_LABELS.get(request.status, request.status),
+                request.executor or "",
+                request.description or "",
+            ]
+        )
+    return rows
+
+
+@router.get(
+    "/requests/export",
+    summary="Выгрузка заявок дома в CSV",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_requests(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    status_filter: str | None = Query(None, alias="status", description="Фильтр по статусу: sent, in_progress или done"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    rows = [REQUEST_HEADERS] + await _request_rows(db, house_id, status_filter)
+    return csv_response(rows, "requests.csv")
+
+
+@router.get(
+    "/requests/export.pdf",
+    summary="Выгрузка заявок дома в PDF",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_requests_pdf(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    status_filter: str | None = Query(None, alias="status", description="Фильтр по статусу: sent, in_progress или done"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    pdf_bytes = build_table_pdf(
+        "Заявки жильцов",
+        f"{await _house_title(db, house_id)} · сформировано {date.today():%d.%m.%Y}",
+        REQUEST_HEADERS,
+        await _request_rows(db, house_id, status_filter),
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="requests.pdf"'},
+    )
 
 
 @router.get(
@@ -400,3 +549,205 @@ async def update_work(
     await db.commit()
     await db.refresh(work)
     return work
+
+
+async def _uc_fio(db: AsyncSession) -> str:
+    result = await db.execute(select(User).where(User.role == "admin").order_by(User.id))
+    admin = result.scalars().first()
+    return admin.fio if admin else "УК"
+
+
+def _chat_payload(thread: ChatThread, uc_fio: str) -> AdminChatResponse:
+    resident = thread.resident
+    resident_fio = resident.fio if resident else "—"
+    return AdminChatResponse(
+        thread_id=thread.id,
+        user_id=thread.user_id,
+        fio=resident_fio,
+        apartment_number=resident.apartment_number if resident else None,
+        status=thread.status,
+        messages=[
+            ChatMessageResponse(
+                id=message.id,
+                sender=message.sender,
+                sender_name=resident_fio if message.sender == "resident" else uc_fio,
+                text=message.text,
+                created_at=message.created_at,
+            )
+            for message in thread.messages
+        ],
+    )
+
+
+@router.get(
+    "/chats",
+    response_model=list[ChatThreadItem],
+    summary="Чаты с жильцами дома",
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def list_chats(
+    house_id: int = Query(..., description="Идентификатор дома"),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> list[ChatThreadItem]:
+    result = await db.execute(select(ChatThread).where(ChatThread.house_id == house_id))
+    threads = list(result.scalars().all())
+    threads.sort(key=lambda thread: thread.messages[-1].id if thread.messages else 0, reverse=True)
+    items = []
+    for thread in threads:
+        messages = thread.messages
+        last = messages[-1] if messages else None
+        resident = thread.resident
+        items.append(
+            ChatThreadItem(
+                thread_id=thread.id,
+                user_id=thread.user_id,
+                fio=resident.fio if resident else "—",
+                apartment_number=resident.apartment_number if resident else None,
+                status=thread.status,
+                unread=sum(1 for message in messages if message.sender == "resident" and not message.is_read),
+                last_message=last.text[:120] if last else None,
+                last_at=last.created_at if last else None,
+            )
+        )
+    return items
+
+
+@router.get(
+    "/chats/{thread_id}",
+    response_model=AdminChatResponse,
+    summary="Переписка с жильцом",
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Чат не найден"},
+    },
+)
+async def get_chat(
+    thread_id: int,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> AdminChatResponse:
+    result = await db.execute(select(ChatThread).where(ChatThread.id == thread_id))
+    thread = result.scalar_one_or_none()
+    if thread is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Чат не найден")
+    await db.execute(
+        update(ChatMessage)
+        .where(
+            ChatMessage.thread_id == thread_id,
+            ChatMessage.sender == "resident",
+            ChatMessage.is_read.is_(False),
+        )
+        .values(is_read=True)
+    )
+    await db.commit()
+    return _chat_payload(thread, await _uc_fio(db))
+
+
+@router.post(
+    "/chats/messages",
+    response_model=AdminChatResponse,
+    summary="Написать жильцу",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "Жилец не привязан к дому"},
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Жилец не найден"},
+    },
+)
+async def send_chat_message(
+    payload: AdminChatCreate,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> AdminChatResponse:
+    result = await db.execute(
+        select(User).where(User.id == payload.user_id, User.role == "resident")
+    )
+    resident = result.scalar_one_or_none()
+    if resident is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Жилец не найден")
+    if resident.house_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Жилец не привязан к дому"
+        )
+    result = await db.execute(select(ChatThread).where(ChatThread.user_id == resident.id))
+    thread = result.scalar_one_or_none()
+    if thread is None:
+        thread = ChatThread(house_id=resident.house_id, user_id=resident.id, status="open")
+        db.add(thread)
+        await db.flush()
+    elif thread.status == "closed":
+        thread.status = "open"
+    text = payload.text.strip()
+    db.add(ChatMessage(thread_id=thread.id, sender="admin", text=text))
+    await notify(db, resident.id, "Сообщение от УК", text[:140], "chat")
+    await db.commit()
+    result = await db.execute(select(ChatThread).where(ChatThread.id == thread.id))
+    return _chat_payload(result.scalar_one(), await _uc_fio(db))
+
+
+@router.post(
+    "/chats/{thread_id}/close",
+    response_model=AdminChatResponse,
+    summary="Закрыть чат с жильцом",
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Чат не найден"},
+    },
+)
+async def close_chat(
+    thread_id: int,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> AdminChatResponse:
+    result = await db.execute(select(ChatThread).where(ChatThread.id == thread_id))
+    thread = result.scalar_one_or_none()
+    if thread is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Чат не найден")
+    thread.status = "closed"
+    await db.commit()
+    return _chat_payload(thread, await _uc_fio(db))
+
+
+@router.post(
+    "/chats/{thread_id}/reopen",
+    response_model=AdminChatResponse,
+    summary="Открыть чат с жильцом заново",
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Чат не найден"},
+    },
+)
+async def reopen_chat(
+    thread_id: int,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> AdminChatResponse:
+    result = await db.execute(select(ChatThread).where(ChatThread.id == thread_id))
+    thread = result.scalar_one_or_none()
+    if thread is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Чат не найден")
+    thread.status = "open"
+    await db.commit()
+    return _chat_payload(thread, await _uc_fio(db))
+
+
+@router.delete(
+    "/chats/{thread_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить историю чата",
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
+        status.HTTP_404_NOT_FOUND: {"description": "Чат не найден"},
+    },
+)
+async def delete_chat(
+    thread_id: int,
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    result = await db.execute(select(ChatThread).where(ChatThread.id == thread_id))
+    thread = result.scalar_one_or_none()
+    if thread is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Чат не найден")
+    await db.delete(thread)
+    await db.commit()

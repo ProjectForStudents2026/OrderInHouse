@@ -6,14 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import BudgetItem, House, Payment, User
+from utils.csv import csv_response
 from utils.finance import (
     amount_due,
+    format_money,
     total_expenses,
     total_income,
     treasury,
 )
 from utils.notifications import notify, notify_admins
-from utils.report import build_finance_report
+from utils.report import build_finance_report, build_receipt_pdf, build_table_pdf, period_label
 from utils.schemas import BudgetItemResponse, FinanceSummary, PaymentResponse, PayRequest, PersonalFinance
 from utils.security import get_current_admin, get_current_user, resolve_house_id
 
@@ -85,6 +87,58 @@ async def my_payments(
         .order_by(Payment.paid_at.desc(), Payment.id.desc())
     )
     return list(result.scalars().all())
+
+
+@router.get(
+    "/me/receipt.pdf",
+    summary="Квитанция жильца в PDF",
+    response_class=Response,
+    responses={
+        status.HTTP_200_OK: {"content": {"application/pdf": {}}, "description": "PDF-квитанция"},
+        status.HTTP_400_BAD_REQUEST: {"description": "Жилец не привязан к квартире"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"},
+    },
+)
+async def my_receipt(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    if current_user.house_id is None or not current_user.apartment_number:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Пользователь не привязан к квартире",
+        )
+    house = await db.get(House, current_user.house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
+    result = await db.execute(
+        select(BudgetItem)
+        .where(BudgetItem.house_id == current_user.house_id)
+        .order_by(BudgetItem.id)
+    )
+    items = [
+        (item.name, item.period, item.cost_price + item.margin)
+        for item in result.scalars().all()
+    ]
+    due = await amount_due(
+        db, current_user.house_id, current_user.apartment_number, house.monthly_fee
+    )
+    pdf_bytes = build_receipt_pdf(
+        fio=current_user.fio,
+        house_address=current_user.house_address,
+        apartment_number=current_user.apartment_number,
+        period=period_label(date.today()),
+        monthly_fee=house.monthly_fee,
+        paid_this_month=max(house.monthly_fee - due, 0),
+        amount_due=due,
+        treasury=await treasury(db, current_user.house_id),
+        items=items,
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="receipt.pdf"'},
+    )
 
 
 @router.post(
@@ -240,4 +294,86 @@ async def finance_report(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="finance_report.pdf"'},
+    )
+
+
+@router.get(
+    "/finance/export.csv",
+    summary="Выгрузка финансов дома в CSV",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_finance(
+    house_id: int = Depends(resolve_house_id),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    house = await db.get(House, house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
+    result = await db.execute(
+        select(BudgetItem).where(BudgetItem.house_id == house_id).order_by(BudgetItem.id)
+    )
+    rows = [
+        ["Показатель", "Значение"],
+        ["Казна дома", await treasury(db, house_id)],
+        ["Ежемесячный взнос", house.monthly_fee],
+        ["Квартир", house.apartments_count],
+        ["Маржа УК, %", house.margin_percent],
+        ["Поступило платежей", await total_income(db, house_id)],
+        ["Расходы по услугам", await total_expenses(db, house_id)],
+        [],
+        ["Услуга", "Период", "Себестоимость", "Маржа", "Итого"],
+    ]
+    for item in result.scalars().all():
+        rows.append(
+            [item.name, item.period, item.cost_price, item.margin, item.cost_price + item.margin]
+        )
+    return csv_response(rows, "finance.csv")
+
+
+@router.get(
+    "/finance/export.pdf",
+    summary="Выгрузка финансов дома в PDF",
+    response_class=Response,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"}},
+)
+async def export_finance_pdf(
+    house_id: int = Depends(resolve_house_id),
+    _: User = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    house = await db.get(House, house_id)
+    if house is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Дом не найден")
+    result = await db.execute(
+        select(BudgetItem).where(BudgetItem.house_id == house_id).order_by(BudgetItem.id)
+    )
+    items = list(result.scalars().all())
+    rows = [
+        [item.name, item.period, item.cost_price, item.margin, item.cost_price + item.margin]
+        for item in items
+    ]
+    rows.append(
+        [
+            "Итого",
+            "",
+            sum(item.cost_price for item in items),
+            sum(item.margin for item in items),
+            sum(item.cost_price + item.margin for item in items),
+        ]
+    )
+    pdf_bytes = build_table_pdf(
+        "Финансы дома",
+        f"{house.address} · казна {format_money(await treasury(db, house_id))} · "
+        f"взнос {format_money(house.monthly_fee)} · квартир {house.apartments_count} · "
+        f"поступило {format_money(await total_income(db, house_id))} · "
+        f"расходы {format_money(await total_expenses(db, house_id))}",
+        ["Услуга", "Период", "Себестоимость", "Маржа", "Итого"],
+        rows,
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="finance.pdf"'},
     )

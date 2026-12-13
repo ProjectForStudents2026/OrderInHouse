@@ -1,5 +1,5 @@
-import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon } from '@mantine/core'
-import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight } from '@tabler/icons-react'
+import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon, Anchor } from '@mantine/core'
+import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
@@ -9,8 +9,11 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
 
   const { data: announcements, loading: loadingA } = useApi('/announcements')
   const { data: finance } = useApi('/me/finance')
+  const { data: chat } = useApi('/chat')
   const news = (announcements || []).slice(0, 3)
   const due = finance?.amount_due || 0
+  const contact = chat?.contact || {}
+  const hasContact = contact.phone || contact.email
 
   return (
     <Stack gap="lg">
@@ -34,6 +37,31 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
           Ваша регистрация ещё не подтверждена управляющей компанией.
         </Alert>
+      )}
+
+      {hasContact && (
+        <Card withBorder radius="lg" padding="md">
+          <Group justify="space-between" wrap="wrap" gap="sm">
+            <Stack gap={2}>
+              <Text fw={700}>Для связи с УК</Text>
+              <Text size="xs" c="dimmed">
+                Вопрос по почте или телефону{contact.fio ? ` · ${contact.fio}` : ''}
+              </Text>
+            </Stack>
+            <Group gap="md" wrap="wrap">
+              {contact.phone && (
+                <Anchor href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`} size="sm">
+                  <Group gap={6} wrap="nowrap"><IconPhone size={16} /> {contact.phone}</Group>
+                </Anchor>
+              )}
+              {contact.email && (
+                <Anchor href={`mailto:${contact.email}`} size="sm">
+                  <Group gap={6} wrap="nowrap"><IconMail size={16} /> {contact.email}</Group>
+                </Anchor>
+              )}
+            </Group>
+          </Group>
+        </Card>
       )}
 
       <Group grow align="stretch">

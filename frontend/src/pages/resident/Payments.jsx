@@ -5,7 +5,7 @@ import {
 } from '@mantine/core'
 import {
   IconWallet, IconReceipt2, IconCircleCheck, IconAlertTriangle,
-  IconCreditCard, IconListDetails
+  IconCreditCard, IconListDetails, IconDownload
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub, formatDate, monthName, curMonth } from '../../lib/utils.js'
@@ -91,16 +91,29 @@ export default function Payments() {
                 : 'Все услуги за текущий месяц оплачены'}
             </Text>
           </Stack>
-          <Button
-            size="md"
-            gradient={{ from: 'teal', to: 'cyan', deg: 135 }}
-            variant="gradient"
-            leftSection={<IconCreditCard size={18} />}
-            disabled={due <= 0}
-            onClick={() => setConfirmOpened(true)}
-          >
-            Оплатить {due > 0 ? rub(due) : ''}
-          </Button>
+          <Group gap="sm" wrap="wrap">
+            <Button
+              variant="light"
+              size="md"
+              component="a"
+              href="/api/me/receipt.pdf"
+              target="_blank"
+              rel="noopener"
+              leftSection={<IconDownload size={18} />}
+            >
+              Скачать квитанцию
+            </Button>
+            <Button
+              size="md"
+              gradient={{ from: 'teal', to: 'cyan', deg: 135 }}
+              variant="gradient"
+              leftSection={<IconCreditCard size={18} />}
+              disabled={due <= 0}
+              onClick={() => setConfirmOpened(true)}
+            >
+              Оплатить {due > 0 ? rub(due) : ''}
+            </Button>
+          </Group>
         </Group>
       </Card>
 

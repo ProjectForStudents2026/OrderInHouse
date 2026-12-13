@@ -13,6 +13,7 @@ from routers import (
     announcements,
     auth,
     bot,
+    chat,
     executors,
     finance,
     houses,
@@ -47,6 +48,7 @@ TAGS_METADATA = [
     {"name": "Заявки", "description": "Подача заявок жильцами и отслеживание их статусов."},
     {"name": "Работы", "description": "План работ и смета по дому."},
     {"name": "ИИ-бот", "description": "Ответы на вопросы жильцов по данным дома."},
+    {"name": "Чат", "description": "Переписка жильца с управляющей компанией. Переписку начинает УК; жилец отвечает."},
     {"name": "Администрирование", "description": "Управление домом: заявки жильцов, платежи и работы (только администратор УК)."},
     {"name": "Исполнители", "description": "Справочник исполнителей (мастеров) дома: управление списком подрядчиков (только администратор УК)."},
     {"name": "Уведомления", "description": "Адресные уведомления пользователя и отметка о прочтении."},
@@ -103,6 +105,7 @@ app.include_router(finance.router)
 app.include_router(requests.router)
 app.include_router(works.router)
 app.include_router(bot.router)
+app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(executors.router)
 app.include_router(notifications.router)
