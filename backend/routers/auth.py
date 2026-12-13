@@ -18,6 +18,8 @@ from utils.notifications import notify_admins
 from utils.schemas import LoginRequest, RegisterRequest, UserResponse
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
+from config import settings
+
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 
 
@@ -28,7 +30,8 @@ router = APIRouter(prefix="/auth", tags=["Авторизация"])
     summary="Регистрация жильца",
     responses={
         status.HTTP_409_CONFLICT: {"description": "Логин уже занят"},
-        status.HTTP_400_BAD_REQUEST: {"description": "Загруженный файл не является изображением"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
+        status.HTTP_400_BAD_REQUEST: {"description": "Загруженный файл не является изображением"}
     },
 )
 async def register(
@@ -36,6 +39,9 @@ async def register(
     photos: Annotated[list[UploadFile], File(description="Фото документов, подтверждающих личность")],
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    if form.secret_key != settings.password_system_authenication:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
+
     if not photos:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -100,6 +106,8 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    if payload.secret_key != settings.password_system_authenication:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
     result = await db.execute(select(User).where(User.username == payload.username))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.hashed_password):

@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Card, Stack, Title, Text, TextInput, PasswordInput, Button, Checkbox,
-  FileInput, Anchor, Group, SimpleGrid, Alert
+  FileInput, Anchor, Group, SimpleGrid, Alert, Autocomplete, Loader
 } from '@mantine/core'
 import { IconUpload, IconAlertTriangle, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import { api } from '../lib/api.js'
 import PublicLayout from '../components/PublicLayout.jsx'
 import AgreementModal from '../components/AgreementModal.jsx'
+import AddressSelect from '../components/AddressSelect.jsx'
 
 export default function Register() {
   const { setView } = useApp()
@@ -18,18 +19,44 @@ export default function Register() {
   const [fio, setFio] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
+  const [address, setAddress] = useState('')
   const [city, setCity] = useState('')
   const [street, setStreet] = useState('')
   const [houseNumber, setHouseNumber] = useState('')
+  const [cityFias, setCityFias] = useState('')
+  const [streetFias, setStreetFias] = useState('')
   const [entrance, setEntrance] = useState('')
   const [apartmentNumber, setApartmentNumber] = useState('')
   const [floor, setFloor] = useState('')
+  const [secretKey, setSecretKey] = useState('')
   const [photos, setPhotos] = useState([])
   const [agree, setAgree] = useState(false)
   const [agreeOpened, setAgreeOpened] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [fioOptions, setFioOptions] = useState([])
+  const [fioLoading, setFioLoading] = useState(false)
+
+  useEffect(() => {
+    const text = fio.trim()
+    if (text.length < 2) {
+      setFioOptions([])
+      return
+    }
+    setFioLoading(true)
+    const timer = setTimeout(async () => {
+      try {
+        const list = await api.get(`/address/fio?query=${encodeURIComponent(text)}`)
+        setFioOptions([...new Set(list.map(item => item.value))])
+      } catch {
+        setFioOptions([])
+      } finally {
+        setFioLoading(false)
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [fio])
 
   function validate() {
     const e = {}
@@ -37,12 +64,14 @@ export default function Register() {
     if (!fio.trim()) e.fio = 'Укажите ФИО'
     if (!phone.trim()) e.phone = 'Укажите телефон'
     if (!email.trim()) e.email = 'Укажите электронную почту'
-    if (!city.trim()) e.city = 'Укажите город'
-    if (!street.trim()) e.street = 'Укажите улицу'
-    if (!houseNumber.trim()) e.houseNumber = 'Укажите номер дома'
+    if (!address.trim()) e.address = 'Укажите адрес'
+    else if (!city.trim() || !street.trim() || !houseNumber.trim()) {
+      e.address = 'Выберите адрес из подсказок или введите его как «город, улица, дом»'
+    }
     if (!entrance.trim()) e.entrance = 'Укажите подъезд'
     if (!apartmentNumber.trim()) e.apartmentNumber = 'Укажите квартиру'
     if (!floor.trim()) e.floor = 'Укажите этаж'
+    if (!secretKey.trim()) e.secretKey = 'Укажите ключ доступа к системе'
     if (password.length < 6) e.password = 'Пароль должен быть не короче 6 символов'
     if (password2 !== password) e.password2 = 'Пароли не совпадают'
     if (!photos || photos.length === 0) e.photos = 'Приложите фото документа'
@@ -57,23 +86,35 @@ export default function Register() {
     setErrors(found)
     if (Object.keys(found).length) return
 
-    const fd = new FormData()
-    fd.append('username', username.trim())
-    fd.append('password', password)
-    fd.append('fio', fio.trim())
-    fd.append('phone', phone.trim())
-    fd.append('email', email.trim())
-    fd.append('city', city.trim())
-    fd.append('street', street.trim())
-    fd.append('house_number', houseNumber.trim())
-    fd.append('entrance', entrance.trim())
-    fd.append('apartment_number', apartmentNumber.trim())
-    fd.append('floor', floor.trim())
-    fd.append('agreement_accepted', String(agree))
-    photos.forEach(file => fd.append('photos', file))
-
     setLoading(true)
     try {
+      if (!streetFias) {
+        const params = new URLSearchParams({ street: street.trim() })
+        if (cityFias) params.set('city_fias_id', cityFias)
+        else params.set('city', city.trim())
+        const check = await api.get(`/address/verify-street?${params.toString()}`)
+        if (check && check.valid === false) {
+          setErrors({ street: 'Улица не найдена в указанном городе. Выберите вариант из подсказок.' })
+          return
+        }
+      }
+
+      const fd = new FormData()
+      fd.append('secret_key', secretKey.trim())
+      fd.append('username', username.trim())
+      fd.append('password', password)
+      fd.append('fio', fio.trim())
+      fd.append('phone', phone.trim())
+      fd.append('email', email.trim())
+      fd.append('city', city.trim())
+      fd.append('street', street.trim())
+      fd.append('house_number', houseNumber.trim())
+      fd.append('entrance', entrance.trim())
+      fd.append('apartment_number', apartmentNumber.trim())
+      fd.append('floor', floor.trim())
+      fd.append('agreement_accepted', String(agree))
+      photos.forEach(file => fd.append('photos', file))
+
       await api.postForm('/auth/register', fd)
       setView('registerDone')
     } catch (err) {
@@ -103,10 +144,13 @@ export default function Register() {
               aria-label="Логин"
             />
 
-            <TextInput
+            <Autocomplete
               label="ФИО"
               value={fio}
-              onChange={e => setFio(e.currentTarget.value)}
+              onChange={setFio}
+              data={fioOptions}
+              filter={({ options }) => options}
+              rightSection={fioLoading ? <Loader size="xs" /> : null}
               error={errors.fio}
               placeholder="Иванов Иван Иванович"
               withAsterisk
@@ -136,34 +180,16 @@ export default function Register() {
               />
             </SimpleGrid>
 
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-              <TextInput
-                label="Город"
-                value={city}
-                onChange={e => setCity(e.currentTarget.value)}
-                error={errors.city}
-                placeholder="Пенза"
-                withAsterisk
-                aria-label="Город"
-              />
-              <TextInput
-                label="Улица"
-                value={street}
-                onChange={e => setStreet(e.currentTarget.value)}
-                error={errors.street}
-                placeholder="Садовая"
-                withAsterisk
-                aria-label="Улица"
-              />
-              <TextInput
-                label="Дом"
-                value={houseNumber}
-                onChange={e => setHouseNumber(e.currentTarget.value)}
-                error={errors.houseNumber}
-                placeholder="7"
-                withAsterisk
-                aria-label="Номер дома"
-              />
+            <AddressSelect
+              value={address}
+              onChange={({ address: a, city: c, street: s, house: h, cityFias: cf, streetFias: sf }) => {
+                setAddress(a); setCity(c); setStreet(s); setHouseNumber(h)
+                setCityFias(cf); setStreetFias(sf)
+              }}
+              error={errors.address}
+            />
+
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
               <TextInput
                 label="Подъезд"
                 value={entrance}
@@ -212,6 +238,16 @@ export default function Register() {
               placeholder="••••••"
               withAsterisk
               aria-label="Повторите пароль"
+            />
+
+            <TextInput
+              label="Ключ доступа к системе"
+              value={secretKey}
+              onChange={e => setSecretKey(e.currentTarget.value)}
+              error={errors.secretKey}
+              placeholder="Ключ доступа"
+              withAsterisk
+              aria-label="Ключ доступа к системе"
             />
 
             <FileInput

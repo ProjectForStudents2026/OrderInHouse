@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class RegisterRequest(BaseModel):
     username: str = Field(..., description="Уникальный логин", examples=["ivan"])
     password: str = Field(..., description="Пароль", examples=["secret123"])
+    secret_key: str = Field(..., description="Ключ доступа к системе")
     fio: str = Field(..., description="ФИО жильца", examples=["Иванов Иван Иванович"])
     phone: str = Field(..., min_length=1, max_length=32, description="Телефон", examples=["+7 900 000-00-00"])
     email: str = Field(..., min_length=1, max_length=255, description="Электронная почта", examples=["ivan@example.com"])
@@ -22,6 +23,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str = Field(..., description="Логин", examples=["ivan"])
     password: str = Field(..., description="Пароль", examples=["secret123"])
+    secret_key: str = Field(..., description="Ключ доступа к системе")
 
 
 class UserResponse(BaseModel):

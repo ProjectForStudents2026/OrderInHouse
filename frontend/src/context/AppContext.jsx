@@ -164,8 +164,8 @@ export function AppProvider({ children }) {
     [houses, activeHouseId]
   )
 
-  async function signIn(username, password) {
-    await api.post('/auth/login', { username, password })
+  async function signIn(username, password, secretKey) {
+    await api.post('/auth/login', { username, password, secret_key: secretKey })
     const me = await api.get('/me')
     setAuthUser(me)
     return me

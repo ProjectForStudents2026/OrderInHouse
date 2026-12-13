@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from config import settings
 from routers import (
+    address,
     admin,
     announcements,
     auth,
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
 
 TAGS_METADATA = [
     {"name": "Авторизация", "description": "Регистрация и вход в систему, выдача JWT-токена."},
+    {"name": "Адреса", "description": "Подсказки адреса (город, улица, дом) для форм регистрации и добавления домов."},
     {"name": "Пользователи", "description": "Данные текущего авторизованного пользователя."},
     {"name": "Дома", "description": "Дома в управлении компании: список и создание."},
     {"name": "Объявления", "description": "Лента новостей и уведомлений УК для жильцов дома."},
@@ -93,6 +95,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(address.router)
 app.include_router(users.router)
 app.include_router(houses.router)
 app.include_router(announcements.router)

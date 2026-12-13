@@ -9,15 +9,20 @@ export default function Login() {
 
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
+  const [secretKey, setSecretKey] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (!secretKey.trim()) {
+      setError('Укажите ключ доступа к системе')
+      return
+    }
     setLoading(true)
     try {
-      const me = await signIn(login.trim(), password)
+      const me = await signIn(login.trim(), password, secretKey.trim())
       if (me.role === 'admin') {
         await signOut()
         setError('Это аккаунт управляющей компании. Воспользуйтесь отдельным входом для УК.')
@@ -58,6 +63,15 @@ export default function Login() {
               placeholder="••••••"
               withAsterisk
               aria-label="Пароль"
+            />
+
+            <TextInput
+              label="Ключ доступа к системе"
+              value={secretKey}
+              onChange={e => setSecretKey(e.currentTarget.value)}
+              placeholder="Ключ доступа"
+              withAsterisk
+              aria-label="Ключ доступа к системе"
             />
 
             {error && (

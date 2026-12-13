@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import {
   Card, Stack, Group, Text, Title, Button, Table, Badge, Alert, Modal,
-  TextInput, NumberInput, Loader, ActionIcon
+  NumberInput, Loader, ActionIcon
 } from '@mantine/core'
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { IconAlertCircle, IconPlus, IconAlertTriangle, IconTrash } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
+import AddressSelect from '../../components/AddressSelect.jsx'
 
 const MAX_ADDRESS = 100
 
@@ -17,6 +18,11 @@ export default function Houses({ onAdded }) {
   const [opened, modal] = useDisclosure(false)
 
   const [address, setAddress] = useState('')
+  const [city, setCity] = useState('')
+  const [street, setStreet] = useState('')
+  const [house, setHouse] = useState('')
+  const [cityFias, setCityFias] = useState('')
+  const [streetFias, setStreetFias] = useState('')
   const [apartments, setApartments] = useState(10)
   const [monthlyFee, setMonthlyFee] = useState(5000)
   const [margin, setMargin] = useState(5)
@@ -29,16 +35,16 @@ export default function Houses({ onAdded }) {
   const rows = [...houses].sort((a, b) => a.address.localeCompare(b.address, 'ru'))
 
   function openForm() {
-    setAddress(''); setApartments(10); setMonthlyFee(5000); setMargin(5); setErrors({})
+    setAddress(''); setCity(''); setStreet(''); setHouse(''); setCityFias(''); setStreetFias('')
+    setApartments(10); setMonthlyFee(5000); setMargin(5); setErrors({})
     modal.open()
   }
 
   function validate() {
     const e = {}
-    const addr = address.trim()
-    if (!addr) e.address = 'Укажите адрес дома'
-    else if (addr.length > MAX_ADDRESS) e.address = `Не более ${MAX_ADDRESS} символов`
-    else if (houses.some(h => h.address.toLowerCase() === addr.toLowerCase())) {
+    if (!address.trim()) e.address = 'Укажите адрес'
+    else if (address.length > MAX_ADDRESS) e.address = `Адрес не длиннее ${MAX_ADDRESS} символов`
+    else if (houses.some(h => h.address.toLowerCase() === address.toLowerCase())) {
       e.address = 'Дом с таким адресом уже в управлении'
     }
     if (!(apartments >= 1 && apartments <= 500)) e.apartments = 'Число квартир: от 1 до 500'
@@ -55,6 +61,17 @@ export default function Houses({ onAdded }) {
 
     setSaving(true)
     try {
+      if (!streetFias) {
+        const params = new URLSearchParams({ street: street.trim() })
+        if (cityFias) params.set('city_fias_id', cityFias)
+        else params.set('city', city.trim())
+        const check = await api.get(`/address/verify-street?${params.toString()}`)
+        if (check && check.valid === false) {
+          setErrors({ address: 'Улица не найдена в указанном городе. Выберите адрес из подсказок.' })
+          return
+        }
+      }
+
       const created = await api.post('/houses', {
         address: address.trim(),
         apartments_count: Number(apartments),
@@ -195,15 +212,13 @@ export default function Houses({ onAdded }) {
       <Modal opened={opened} onClose={modal.close} title="Добавить новый дом" centered size="md">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
-            <TextInput
-              label="Адрес дома"
+            <AddressSelect
               value={address}
-              onChange={e => setAddress(e.currentTarget.value)}
+              onChange={({ address: a, city: c, street: s, house: h, cityFias: cf, streetFias: sf }) => {
+                setAddress(a); setCity(c); setStreet(s); setHouse(h)
+                setCityFias(cf); setStreetFias(sf)
+              }}
               error={errors.address}
-              placeholder="Например, г. Пенза, ул. Садовая, д. 11"
-              maxLength={MAX_ADDRESS}
-              withAsterisk
-              aria-label="Адрес дома"
             />
             <Group grow align="flex-start">
               <NumberInput
