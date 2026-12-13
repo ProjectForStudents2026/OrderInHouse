@@ -21,14 +21,11 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: 22
-          script_stop: true
           command_timeout: 20m
           script: |
-            sudo -i bash -c '
-              set -e
-              cd /opt/orderinhouse
-              git fetch --prune origin main
-              git reset --hard origin/main
-              docker compose up -d --build
-              docker compose ps
-            '
+            set -e
+            cd /opt/orderinhouse
+            git fetch --prune origin main
+            git reset --hard origin/main
+            sudo docker compose up -d --build --force-recreate
+            sudo docker compose ps
