@@ -10,7 +10,7 @@ export default function Logo({ onClick, large }) {
         alt="Ясный Дом"
         style={{ display: 'block', height: size, width: 'auto' }}
       />
-      <Text fw={800} size={large ? 22 : 19}>Ясный Дом</Text>
+      <Text fw={800} size={large ? 22 : 19} visibleFrom="sm">Ясный Дом</Text>
     </Group>
   )
 }
