@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Stack, Card, Group, Text, Title, Button, TextInput, ScrollArea,
-  Paper, Badge, Loader, Alert, Anchor, ThemeIcon
-} from '@mantine/core'
-import {
   IconSend, IconAlertTriangle, IconPhone, IconMail, IconMessage2, IconInfoCircle
 } from '@tabler/icons-react'
 import { api } from '../../lib/api.js'
 import { useApp } from '../../context/AppContext.jsx'
 import { timeAgo } from '../../lib/utils.js'
+
+function Spinner({ className = '' }) {
+  return <span className={`inline-block size-5 animate-spin rounded-full border-2 border-teal-2 border-t-teal-6 ${className}`} />
+}
 
 export default function Chat() {
   const { toast } = useApp()
@@ -68,110 +68,115 @@ export default function Chat() {
   const hasContact = contact.phone || contact.email
 
   return (
-    <Stack gap="lg">
-      <Group gap="xs">
-        <Title order={2}>Чат</Title>
+    <div className="space-y-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-xl font-bold">Чат</h2>
         {!notStarted && (
-          <Badge color={closed ? 'gray' : 'teal'} variant="light">
+          <span className={`rounded px-2 py-0.5 text-xs font-semibold ${closed ? 'bg-gray-light text-gray-7' : 'bg-teal-light text-teal-6'}`}>
             {closed ? 'Закрыт' : 'Открыт'}
-          </Badge>
+          </span>
         )}
-      </Group>
+      </div>
 
-      <Card withBorder radius="md" padding="md">
-        <Group gap="xs" mb={hasContact ? 'sm' : 0}>
-          <ThemeIcon variant="light" color="teal" radius="md" size={30}>
+      <section className="yd-card rounded-md p-4">
+        <div className={`flex items-center gap-2 ${hasContact ? 'mb-3' : ''}`}>
+          <span className="flex size-[30px] items-center justify-center rounded-md bg-teal-light text-teal-6">
             <IconMessage2 size={18} />
-          </ThemeIcon>
-          <Text fw={700}>Для связи</Text>
-        </Group>
+          </span>
+          <span className="font-bold">Для связи</span>
+        </div>
         {hasContact ? (
-          <Stack gap={4}>
-            {contact.fio && <Text size="sm">Представитель УК: {contact.fio}</Text>}
-            <Group gap="lg" wrap="wrap">
+          <div className="space-y-1">
+            {contact.fio && <p className="text-sm">Представитель УК: {contact.fio}</p>}
+            <div className="flex flex-wrap gap-5">
               {contact.phone && (
-                <Anchor href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`} size="sm">
-                  <Group gap={6} wrap="nowrap"><IconPhone size={16} /> {contact.phone}</Group>
-                </Anchor>
+                <a
+                  href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`}
+                  className="flex items-center gap-1.5 text-sm text-anchor transition-transform duration-150 hover:translate-x-0.5"
+                >
+                  <IconPhone size={16} /> {contact.phone}
+                </a>
               )}
               {contact.email && (
-                <Anchor href={`mailto:${contact.email}`} size="sm">
-                  <Group gap={6} wrap="nowrap"><IconMail size={16} /> {contact.email}</Group>
-                </Anchor>
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="flex items-center gap-1.5 text-sm text-anchor transition-transform duration-150 hover:translate-x-0.5"
+                >
+                  <IconMail size={16} /> {contact.email}
+                </a>
               )}
-            </Group>
-            <Text size="xs" c="dimmed">
+            </div>
+            <p className="text-xs text-dimmed">
               Позвоните или напишите на почту, если вопрос не требует переписки в чате.
-            </Text>
-          </Stack>
+            </p>
+          </div>
         ) : (
-          <Text size="sm" c="dimmed">Контакты УК пока не заполнены.</Text>
+          <p className="text-sm text-dimmed">Контакты УК пока не заполнены.</p>
         )}
-      </Card>
+      </section>
 
-      <Card withBorder radius="md" padding="lg">
+      <section className="yd-card rounded-md p-5">
         {loading ? (
-          <Group justify="center" py="xl"><Loader /></Group>
+          <div className="flex justify-center py-8"><Spinner className="size-8" /></div>
         ) : error ? (
-          <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{error}</Alert>
+          <div className="flex items-center gap-2 rounded-md border border-red-4 bg-red-light px-4 py-3 text-sm text-red-9">
+            <IconAlertTriangle size={18} className="shrink-0" />
+            <span>{error}</span>
+          </div>
         ) : (
           <>
-            <ScrollArea.Autosize mah={380} viewportRef={viewport} type="auto">
+            <div ref={viewport} className="max-h-[380px] overflow-y-auto">
               {messages.length === 0 ? (
-                <Alert color="gray" variant="light" icon={<IconInfoCircle size={16} />}>
-                  Переписку начинает управляющая компания. Дождитесь сообщения от УК — после этого вы сможете ответить.
-                </Alert>
+                <div className="flex items-start gap-2 rounded-md bg-surface-hover px-4 py-3 text-sm text-dimmed">
+                  <IconInfoCircle size={16} className="mt-0.5 shrink-0" />
+                  <span>Переписку начинает управляющая компания. Дождитесь сообщения от УК — после этого вы сможете ответить.</span>
+                </div>
               ) : (
-                <Stack gap="sm" pr="md">
+                <div className="space-y-3 pr-2">
                   {messages.map(m => (
-                    <Group key={m.id} justify={m.sender === 'resident' ? 'flex-end' : 'flex-start'} wrap="nowrap">
-                      <Paper
-                        radius="md"
-                        p="sm"
-                        maw="80%"
-                        bg={m.sender === 'resident' ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-default-hover)'}
-                        c={m.sender === 'resident' ? 'white' : undefined}
-                      >
-                        <Text size="xs" c={m.sender === 'resident' ? 'teal.1' : 'dimmed'} mb={2}>
+                    <div key={m.id} className={`flex ${m.sender === 'resident' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[80%] rounded-md px-3 py-2 ${m.sender === 'resident' ? 'bg-teal-6 text-white' : 'bg-surface-hover text-text'}`}>
+                        <p className={`mb-0.5 text-xs ${m.sender === 'resident' ? 'text-teal-1' : 'text-dimmed'}`}>
                           {m.sender_name || (m.sender === 'resident' ? 'Вы' : 'УК')} · {timeAgo(m.created_at)}
-                        </Text>
-                        <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{m.text}</Text>
-                      </Paper>
-                    </Group>
+                        </p>
+                        <p className="text-sm whitespace-pre-line">{m.text}</p>
+                      </div>
+                    </div>
                   ))}
-                </Stack>
+                </div>
               )}
-            </ScrollArea.Autosize>
+            </div>
 
             {closed && (
-              <Alert color="gray" variant="light" mt="md" icon={<IconInfoCircle size={16} />}>
-                Чат закрыт управляющей компанией.
-              </Alert>
+              <div className="mt-4 flex items-start gap-2 rounded-md bg-surface-hover px-4 py-3 text-sm text-dimmed">
+                <IconInfoCircle size={16} className="mt-0.5 shrink-0" />
+                <span>Чат закрыт управляющей компанией.</span>
+              </div>
             )}
 
-            <form onSubmit={send} style={{ marginTop: 12 }}>
-              <Group gap="xs" wrap="nowrap" align="flex-end">
-                <TextInput
+            <form onSubmit={send} className="mt-3">
+              <div className="flex items-end gap-2">
+                <input
                   value={text}
-                  onChange={e => setText(e.currentTarget.value)}
+                  onChange={e => setText(e.target.value)}
                   placeholder={closed ? 'Чат закрыт' : notStarted ? 'Дождитесь сообщения от УК' : 'Напишите сообщение…'}
                   disabled={!canWrite || sending}
-                  style={{ flex: 1 }}
                   aria-label="Сообщение управляющей компании"
+                  className="min-w-0 flex-1 rounded-md border border-border bg-body px-3 py-2 text-sm outline-none transition duration-150 focus:border-teal-6 focus:ring-2 focus:ring-teal-2 disabled:cursor-not-allowed disabled:bg-surface-hover disabled:opacity-60"
                 />
-                <Button
+                <button
                   type="submit"
-                  leftSection={<IconSend size={16} />}
-                  loading={sending}
-                  disabled={!canWrite}
+                  disabled={!canWrite || sending}
+                  className="flex shrink-0 items-center gap-1.5 rounded-md bg-teal-6 px-4 py-2 text-sm font-semibold text-white transition duration-150 ease-out hover:-translate-y-0.5 hover:bg-teal-7 hover:shadow-[0_10px_22px_-12px_rgba(0,0,0,0.55)] active:translate-y-0 active:shadow-none disabled:translate-y-0 disabled:bg-teal-6 disabled:opacity-50 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:shadow-none"
                 >
-                  Отправить
-                </Button>
-              </Group>
+                  {sending ? <Spinner className="size-4 border-white/40 border-t-white" /> : <IconSend size={16} />}
+                  <span>Отправить</span>
+                </button>
+              </div>
             </form>
           </>
         )}
-      </Card>
-    </Stack>
+      </section>
+    </div>
   )
 }

@@ -3,14 +3,13 @@ import { createRoot } from 'react-dom/client'
 import { MantineProvider } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
-import '@mantine/core/styles.css'
-import '@mantine/notifications/styles.css'
 
+import './tailwind.css'
+import './styles.css'
 import { theme } from './theme.js'
 import { AppProvider } from './context/AppContext.jsx'
 import App from './App.jsx'
 import Snow from './components/Snow.jsx'
-import './styles.css'
 
 function NotificationsHost() {
   const isMobile = useMediaQuery('(max-width: 48em)')
