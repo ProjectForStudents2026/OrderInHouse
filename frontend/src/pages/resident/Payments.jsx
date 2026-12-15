@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, Badge, Table, ThemeIcon,
-  SimpleGrid, Loader, Alert, Modal, Divider
+  SimpleGrid, Loader, Alert, Modal, Divider, ScrollArea
 } from '@mantine/core'
 import {
   IconWallet, IconReceipt2, IconCircleCheck, IconAlertTriangle,
@@ -127,24 +127,26 @@ export default function Payments() {
         ) : serviceList.length === 0 ? (
           <Text size="sm" c="dimmed">Список услуг пока не сформирован</Text>
         ) : (
-          <Table verticalSpacing="sm" highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Услуга</Table.Th>
-                <Table.Th>Период</Table.Th>
-                <Table.Th ta="right">Стоимость</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {serviceList.map(s => (
-                <Table.Tr key={s.id}>
-                  <Table.Td fw={500}>{s.name}</Table.Td>
-                  <Table.Td><Badge variant="light" color="gray">{s.period}</Badge></Table.Td>
-                  <Table.Td ta="right" fw={600}>{rub(s.total)}</Table.Td>
+          <ScrollArea type="auto" offsetScrollbars>
+            <Table verticalSpacing="sm" highlightOnHover miw={420}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Услуга</Table.Th>
+                  <Table.Th>Период</Table.Th>
+                  <Table.Th ta="right">Стоимость</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {serviceList.map(s => (
+                  <Table.Tr key={s.id}>
+                    <Table.Td fw={500}>{s.name}</Table.Td>
+                    <Table.Td><Badge variant="light" color="gray">{s.period}</Badge></Table.Td>
+                    <Table.Td ta="right" fw={600}>{rub(s.total)}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
         )}
       </Card>
 
@@ -155,24 +157,26 @@ export default function Payments() {
         ) : history.length === 0 ? (
           <Text size="sm" c="dimmed">Платежей пока не было</Text>
         ) : (
-          <Table verticalSpacing="sm" highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Дата</Table.Th>
-                <Table.Th>Назначение</Table.Th>
-                <Table.Th ta="right">Сумма</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {history.map(p => (
-                <Table.Tr key={p.id}>
-                  <Table.Td>{formatDate(p.paid_at)}</Table.Td>
-                  <Table.Td>Оплата услуг, кв. {p.apartment_number}</Table.Td>
-                  <Table.Td ta="right" fw={600} c="teal">{rub(p.amount)}</Table.Td>
+          <ScrollArea type="auto" offsetScrollbars>
+            <Table verticalSpacing="sm" highlightOnHover miw={420}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Дата</Table.Th>
+                  <Table.Th>Назначение</Table.Th>
+                  <Table.Th ta="right">Сумма</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {history.map(p => (
+                  <Table.Tr key={p.id}>
+                    <Table.Td>{formatDate(p.paid_at)}</Table.Td>
+                    <Table.Td>Оплата услуг, кв. {p.apartment_number}</Table.Td>
+                    <Table.Td ta="right" fw={600} c="teal">{rub(p.amount)}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
         )}
       </Card>
 

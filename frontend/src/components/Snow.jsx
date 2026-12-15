@@ -65,10 +65,13 @@ export default function Snow() {
     const color = colorScheme === 'dark' ? '#ffffff' : '#3f83c7'
     const sprites = [6, 8, 11, 15].map(size => makeSprite(color, size))
 
+    const isSmall = () => window.innerWidth <= 768
+
     let width = 0
     let height = 0
     let raf = 0
     let flakes = []
+    let paused = false
 
     function spawn(initial) {
       const pick = sprites[Math.floor(Math.random() * sprites.length)]
@@ -87,25 +90,49 @@ export default function Snow() {
       }
     }
 
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      width = window.innerWidth
-      height = window.innerHeight
+    function resize(force) {
+      const w = window.innerWidth
+      const h = window.innerHeight
+      // На телефоне адресная строка то скрывается, то появляется и каждый раз
+      // шлёт resize с изменением только высоты. Пересоздавать канвас на это
+      // нельзя — именно из-за этого всё мерцало.
+      if (!force && w === width && Math.abs(h - height) < 120) return
+
+      const small = isSmall()
+      const dpr = small ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      width = w
+      height = h
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       canvas.style.width = width + 'px'
       canvas.style.height = height + 'px'
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const count = Math.round(Math.min(90, Math.max(35, width / 16)))
+      const max = small ? 40 : 90
+      const min = small ? 14 : 35
+      const count = Math.round(Math.min(max, Math.max(min, width / (small ? 26 : 16))))
       flakes = Array.from({ length: count }, () => spawn(true))
     }
 
-    resize()
-    window.addEventListener('resize', resize)
+    resize(true)
+
+    let resizeTimer = 0
+    function onResize() {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => resize(false), 200)
+    }
+    function onVisibility() {
+      paused = document.hidden
+    }
+
+    window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    document.addEventListener('visibilitychange', onVisibility)
 
     let t = 0
     function frame() {
+      raf = requestAnimationFrame(frame)
+      if (paused) return
       t += 0.012
       ctx.clearRect(0, 0, width, height)
       for (const f of flakes) {
@@ -124,13 +151,15 @@ export default function Snow() {
         ctx.restore()
       }
       ctx.globalAlpha = 1
-      raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
 
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
+      clearTimeout(resizeTimer)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [snow, colorScheme])
 

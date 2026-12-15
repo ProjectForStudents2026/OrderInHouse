@@ -75,7 +75,7 @@ export default function Planning() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" wrap="nowrap">
+      <Group justify="space-between" wrap="wrap" gap="sm">
         <Stack gap={2}>
           <Title order={2}>Работы</Title>
           <Text size="sm" c="dimmed">{activeHouse?.address} · планирование работ дома</Text>
@@ -95,8 +95,8 @@ export default function Planning() {
         <Stack gap="sm">
           {works.map(w => (
             <Card key={w.id} withBorder radius="md" padding="md">
-              <Group justify="space-between" wrap="nowrap" align="flex-start">
-                <Stack gap={4}>
+              <Group justify="space-between" wrap="wrap" gap="sm" align="flex-start">
+                <Stack gap={4} style={{ minWidth: 0 }}>
                   <Group gap="xs">
                     <Text fw={700}>{w.title}</Text>
                     <Badge color={workStatusColor(w.status)} variant="light">{workStatusLabel(w.status)}</Badge>

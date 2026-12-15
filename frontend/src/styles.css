@@ -173,6 +173,57 @@ h1, h2, h3 {
   background-clip: content-box;
 }
 
+/* --- Мобильные устройства ---
+   На телефонах убираем тяжёлые эффекты: анимированный blur на весь экран,
+   backdrop-filter в шапке/подвале и анимации появления. Именно они вызывали
+   мерцание при открытии окон и уведомлений. */
+@media (max-width: 48em) {
+  body {
+    /* fixed-фон перерисовывается при каждом изменении адресной строки */
+    background-attachment: scroll;
+  }
+
+  body::after {
+    inset: 0;
+    filter: blur(18px);
+    animation: none;
+    transform: none;
+  }
+
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .mantine-AppShell-footer {
+    background-color: var(--mantine-color-body) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .mantine-AppShell-main > * {
+    animation: none;
+  }
+
+  .mantine-Card-root {
+    transition: none;
+  }
+
+  /* Окна и выпадающие списки не должны вылезать за экран */
+  .mantine-Modal-root {
+    --modal-size: calc(100vw - 1.5rem) !important;
+    --modal-x-offset: 0.75rem !important;
+  }
+
+  .mantine-Popover-dropdown,
+  .mantine-Menu-dropdown {
+    max-width: calc(100vw - 1rem);
+  }
+
+  /* Длинные адреса, ФИО и email не растягивают страницу */
+  .mantine-Card-root,
+  .mantine-Paper-root {
+    overflow-wrap: anywhere;
+  }
+}
+
 .print-only {
   display: none;
 }

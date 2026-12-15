@@ -11,7 +11,7 @@ export default function TicketCard({ ticket, addressLabel, children }) {
       padding="md"
       style={emergency ? { borderColor: 'var(--mantine-color-red-5)', borderWidth: 2 } : undefined}
     >
-      <Group justify="space-between" wrap="nowrap">
+      <Group justify="space-between" wrap="wrap" gap="xs">
         <Group gap="xs">
           <Badge variant="light" color={ticket.request_type === 'emergency' ? 'red' : 'gray'}>
             {ticket.request_type === 'emergency' ? 'Экстренная' : 'Плановая'}

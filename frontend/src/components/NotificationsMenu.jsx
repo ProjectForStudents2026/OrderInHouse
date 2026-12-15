@@ -3,6 +3,7 @@ import {
   ActionIcon, Indicator, Popover, Stack, Group, Text, Button,
   ScrollArea, ThemeIcon, Loader, Center, UnstyledButton, Tooltip, Box
 } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import {
   IconBell, IconInfoCircle, IconTool, IconCash, IconSpeakerphone,
   IconChecks, IconBellOff, IconCalendarStats
@@ -19,6 +20,7 @@ const TYPE_META = {
 }
 
 export default function NotificationsMenu() {
+  const isMobile = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false })
   const [opened, setOpened] = useState(false)
   const [count, setCount] = useState(0)
   const [items, setItems] = useState(null)
@@ -76,7 +78,8 @@ export default function NotificationsMenu() {
       opened={opened}
       onChange={setOpened}
       position="bottom-end"
-      width={360}
+      offset={8}
+      width={isMobile ? 'calc(100vw - 20px)' : 360}
       shadow="md"
       radius="lg"
       withinPortal

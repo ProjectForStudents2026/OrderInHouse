@@ -1,4 +1,4 @@
-import { Box, Container, Group, Button } from '@mantine/core'
+import { Box, Container, Group, Button, Text } from '@mantine/core'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import Logo from './Logo.jsx'
@@ -22,9 +22,10 @@ export default function PublicLayout({ children, size = 'md' }) {
                   size="sm"
                   variant="light"
                   rightSection={<IconArrowRight size={16} />}
+                  aria-label="Перейти в кабинет"
                   onClick={() => setView(cabinetView)}
                 >
-                  Перейти в кабинет
+                  <Text component="span" visibleFrom="xs">Перейти в кабинет</Text>
                 </Button>
               )}
               <SnowToggle />

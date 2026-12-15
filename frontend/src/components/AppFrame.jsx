@@ -38,7 +38,7 @@ function useActiveRequestsCount() {
 
 export default function AppFrame({ sections, value, onChange, children }) {
   const { user, isAdmin, authUser, signOut } = useApp()
-  const isMobile = useMediaQuery('(max-width: 48em)')
+  const isMobile = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false })
   const requestsCount = useActiveRequestsCount()
 
   const residentHouse = user && !isAdmin ? user.houseAddress : null
@@ -60,14 +60,14 @@ export default function AppFrame({ sections, value, onChange, children }) {
     >
       <AppShell.Header>
         <Group h="100%" px={{ base: 'sm', sm: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
-          <Group gap={{ base: 'xs', sm: 'md' }} wrap="nowrap" style={{ minWidth: 0 }}>
+          <Group gap={{ base: 'xs', sm: 'md' }} wrap="nowrap" style={{ minWidth: 0, overflow: 'hidden' }}>
             <Logo onClick={() => onChange(sections[0].value)} />
             {residentHouse && (
               <Text size="sm" c="dimmed" visibleFrom="sm">дом «{residentHouse}»</Text>
             )}
           </Group>
 
-          <Group gap={{ base: 2, sm: 6 }} wrap="nowrap">
+          <Group gap={{ base: 2, sm: 6 }} wrap="nowrap" style={{ flexShrink: 0 }}>
             {isAdmin && (
               <Group gap={4} wrap="nowrap">
                 <HouseSwitcher />

@@ -32,14 +32,14 @@ export default function News() {
           <Stack gap="sm">
             {listA.map(a => (
               <Card key={a.id} withBorder radius="md" padding="md">
-                <Group justify="space-between" wrap="nowrap" mb={4}>
-                  <Group gap="xs" wrap="nowrap">
+                <Group justify="space-between" wrap="wrap" gap="xs" mb={4}>
+                  <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
                     <ThemeIcon size={24} radius="xl" variant="light" color="teal">
                       <IconInfoCircle size={14} />
                     </ThemeIcon>
                     <Text fw={600}>{a.title}</Text>
                   </Group>
-                  <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>{formatDate(a.created_at)}</Text>
+                  <Text size="xs" c="dimmed">{formatDate(a.created_at)}</Text>
                 </Group>
                 <Text size="sm" pl={32}>{a.body}</Text>
               </Card>

@@ -1,4 +1,4 @@
-import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon, Anchor } from '@mantine/core'
+import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon, Anchor, SimpleGrid } from '@mantine/core'
 import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
@@ -64,7 +64,7 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         </Card>
       )}
 
-      <Group grow align="stretch">
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
         <Button
           color="red"
           size="md"
@@ -84,7 +84,7 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         >
           {due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}
         </Button>
-      </Group>
+      </SimpleGrid>
 
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="md">

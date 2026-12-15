@@ -73,7 +73,7 @@ export default function Payments() {
         <Text fw={700} mb={4}>Внесение платежа</Text>
         <Text size="sm" c="dimmed" mb="md">Сумма по умолчанию равна взносу дома</Text>
         <form onSubmit={handleSubmit}>
-          <Group align="flex-end" gap="md" wrap="wrap">
+          <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="md" verticalSpacing="md">
             <Select
               label="Квартира"
               data={apartments.map(a => ({ value: a, label: 'Кв. ' + a }))}
@@ -82,7 +82,6 @@ export default function Payments() {
               placeholder="Выберите квартиру"
               allowDeselect={false}
               searchable
-              w={180}
               aria-label="Квартира"
             />
             <NumberInput
@@ -90,7 +89,6 @@ export default function Payments() {
               value={amount}
               onChange={setAmount}
               min={1}
-              w={160}
               aria-label="Сумма платежа"
             />
             <div>
@@ -101,14 +99,14 @@ export default function Payments() {
                 onChange={e => setPaidAt(e.target.value)}
                 aria-label="Дата платежа"
                 style={{
-                  height: 36, padding: '0 10px', borderRadius: 4,
+                  width: '100%', height: 36, padding: '0 10px', borderRadius: 4,
                   border: '1px solid var(--mantine-color-default-border)',
                   background: 'var(--mantine-color-body)', color: 'inherit'
                 }}
               />
             </div>
-            <Button type="submit" loading={sending}>Внести платёж</Button>
-          </Group>
+            <Button type="submit" loading={sending} style={{ alignSelf: 'flex-end' }}>Внести платёж</Button>
+          </SimpleGrid>
         </form>
       </Card>
 

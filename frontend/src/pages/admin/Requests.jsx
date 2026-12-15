@@ -149,7 +149,7 @@ function ExecutorField({ value, options, category, onSave, disabled = false }) {
       disabled={disabled}
       nothingFoundMessage={`Нет исполнителей категории «${category}» — добавьте во вкладке «Исполнители»`}
       leftSection={<IconUserCheck size={16} />}
-      w={280}
+      w={{ base: '100%', xs: 280 }}
       aria-label="Исполнитель"
     />
   )

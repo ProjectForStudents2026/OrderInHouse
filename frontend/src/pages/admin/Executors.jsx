@@ -97,14 +97,13 @@ export default function Executors() {
           <Text fw={700}>Добавить исполнителя</Text>
         </Group>
         <form onSubmit={addExecutor}>
-          <Group align="flex-end" gap="md" wrap="wrap">
+          <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md" verticalSpacing="md">
             <TextInput
               label="ФИО"
               value={fio}
               onChange={e => setFio(e.currentTarget.value)}
               placeholder="Петров Пётр Петрович"
               error={fieldError}
-              w={260}
               aria-label="ФИО исполнителя"
             />
             <TextInput
@@ -112,7 +111,6 @@ export default function Executors() {
               value={phone}
               onChange={e => setPhone(e.currentTarget.value)}
               placeholder="+7 900 000-00-00"
-              w={200}
               aria-label="Телефон"
             />
             <Select
@@ -121,13 +119,12 @@ export default function Executors() {
               value={specialization}
               onChange={v => setSpecialization(v || 'Прочее')}
               allowDeselect={false}
-              w={180}
               aria-label="Специализация"
             />
-            <Button type="submit" loading={sending} leftSection={<IconUserPlus size={16} />}>
+            <Button type="submit" loading={sending} leftSection={<IconUserPlus size={16} />} style={{ alignSelf: 'flex-end' }}>
               Добавить
             </Button>
-          </Group>
+          </SimpleGrid>
         </form>
       </Card>
 
