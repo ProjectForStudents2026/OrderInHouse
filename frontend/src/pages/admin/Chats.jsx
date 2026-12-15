@@ -197,7 +197,7 @@ export default function Chats() {
   )
 
   const detail = (
-    <Card withBorder radius="md" padding="lg" style={isMobile ? undefined : { flex: 1, minWidth: 0 }}>
+    <Card withBorder radius="md" padding={{ base: 'sm', sm: 'lg' }} style={isMobile ? undefined : { flex: 1, minWidth: 0 }}>
       {!chat ? (
         <Center py="xl">
           <Stack align="center" gap="xs">
@@ -211,25 +211,32 @@ export default function Chats() {
         <>
           <Paper radius="lg" p="sm" mb="md" withBorder bg="var(--mantine-color-default-hover)">
             <Group justify="space-between" wrap="wrap" gap="sm">
-              <Group gap="xs" wrap="nowrap">
+              <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: isMobile ? 1 : undefined }}>
                 {isMobile && (
                   <ActionIcon variant="subtle" color="gray" onClick={() => setSelected(null)} aria-label="К списку">
                     <IconArrowLeft size={18} />
                   </ActionIcon>
                 )}
-                <Stack gap={2}>
-                  <Text fw={700}>кв. {chat.apartment_number || '—'} · {chat.fio}</Text>
+                <Stack gap={2} style={{ minWidth: 0 }}>
+                  <Text fw={700} style={{ overflowWrap: 'anywhere' }}>кв. {chat.apartment_number || '—'} · {chat.fio}</Text>
                   <Badge
                     size="sm"
                     variant="light"
                     color={chat.status === 'closed' ? 'gray' : 'teal'}
                     leftSection={chat.status === 'closed' ? <IconLock size={11} /> : <IconLockOpen size={11} />}
+                    style={{ alignSelf: 'flex-start' }}
                   >
                     {chat.status === 'closed' ? 'Чат закрыт' : 'Чат открыт'}
                   </Badge>
                 </Stack>
               </Group>
-              <Group gap="xs" wrap="nowrap">
+              <Group
+                gap="xs"
+                wrap="wrap"
+                direction={isMobile ? 'column' : 'row'}
+                align={isMobile ? 'stretch' : 'center'}
+                style={isMobile ? { width: '100%' } : undefined}
+              >
                 {chat.status === 'closed' ? (
                   <Button
                     size="sm"
