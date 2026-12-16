@@ -39,7 +39,7 @@ class Settings:
         ]
         self.password_system_authenication = os.getenv("PASSWORD_SYSTEM_AUTHENICATION", "")
         self.dadata_api_key = os.getenv("DADATA_API_KEY", "")
-        self.smtp_host = os.getenv("SMTP_HOST", "").strip()
+        self.smtp_host = os.getenv("SMTP_HOST", "mailpit").strip()
         self.smtp_port = int(os.getenv("SMTP_PORT", "1025"))
         self.smtp_user = os.getenv("SMTP_USER", "").strip()
         self.smtp_password = os.getenv("SMTP_PASSWORD", "")

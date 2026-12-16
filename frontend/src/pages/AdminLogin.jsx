@@ -15,8 +15,16 @@ export default function AdminLogin() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (!login.trim() || !password) {
+      const msg = 'Укажите логин и пароль'
+      setError(msg)
+      toast(msg, 'err', 'Ошибка входа')
+      return
+    }
     if (!secretKey.trim()) {
-      setError('Укажите ключ доступа к системе')
+      const msg = 'Укажите ключ доступа к системе'
+      setError(msg)
+      toast(msg, 'err', 'Ошибка входа')
       return
     }
     setLoading(true)
@@ -24,13 +32,17 @@ export default function AdminLogin() {
       const me = await signIn(login.trim(), password, secretKey.trim())
       if (me.role !== 'admin') {
         await signOut()
-        setError('Это аккаунт жильца. Войдите через личный кабинет жильца.')
+        const msg = 'Это аккаунт жильца. Войдите через личный кабинет жильца.'
+        setError(msg)
+        toast(msg, 'err', 'Ошибка входа')
         return
       }
       setView('admin')
       toast('Вы вошли в панель управления', 'ok', 'Успешный вход')
     } catch (err) {
-      setError(err.message)
+      const msg = err.message || 'Неверный логин или пароль'
+      setError(msg)
+      toast(msg, 'err', 'Ошибка входа')
     } finally {
       setLoading(false)
     }
