@@ -28,6 +28,7 @@ jobs:
             cd /opt/orderinhouse
             git fetch --prune origin main
             git reset --hard origin/main
+            chown -R xkarasb:xkarasb /opt/orderinhouse || true
             docker compose up -d --build --force-recreate
             docker compose ps
             EOF
