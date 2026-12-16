@@ -334,7 +334,7 @@ async def export_finance(
     )
     rows = [
         ["Показатель", "Значение"],
-        ["Казна дома", await treasury(db, house_id)],
+        ["Баланс дома", await treasury(db, house_id)],
         ["Ежемесячный взнос", house.monthly_fee],
         ["Квартир", house.apartments_count],
         ["Маржа УК, %", house.margin_percent],

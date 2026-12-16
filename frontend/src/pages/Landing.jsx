@@ -17,7 +17,7 @@ export default function Landing() {
                 Ясный Дом
               </Title>
               <Text c="dimmed" size="md" lh={1.55}>
-                Прозрачное управление многоквартирным домом: казна и расшифровка расходов,
+                Прозрачное управление многоквартирным домом: баланс и расшифровка расходов,
                 заявки с контролем статуса, объявления и ИИ-помощник по данным вашего дома.
               </Text>
             </Stack>
@@ -67,7 +67,7 @@ export default function Landing() {
               </ThemeIcon>
               <Title order={3}>Управляющей компании</Title>
               <Text c="dimmed" ta="center" size="sm" style={{ flex: 1 }}>
-                Панель управления домами: жильцы, платежи, контроль казны,
+                Панель управления домами: жильцы, платежи, контроль баланса,
                 заявки, работы, отчёты и объявления.
               </Text>
               <Button fullWidth variant="light" color="violet" onClick={() => setView('adminLogin')}>

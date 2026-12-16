@@ -47,7 +47,7 @@ async def spent_on_works(db: AsyncSession, house_id: int) -> int:
 
 
 async def treasury(db: AsyncSession, house_id: int) -> int:
-    return await total_income(db, house_id) - await spent_on_works(db, house_id)
+    return max(0, await total_income(db, house_id) - await spent_on_works(db, house_id))
 
 
 def month_bounds(day: date) -> tuple[date, date]:

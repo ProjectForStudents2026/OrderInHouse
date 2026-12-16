@@ -64,20 +64,10 @@ export function rub(n) {
 }
 
 export function treasuryState(amount, defaultHint = 'деньги дома с учётом платежей и работ') {
-  const value = Math.round(amount || 0)
-  if (value < 0) {
-    return {
-      value,
-      isDeficit: true,
-      color: 'red',
-      badge: 'Дефицит',
-      hint: `дефицит ${rub(Math.abs(value))} — списания заблокированы до пополнения`,
-    }
-  }
+  const value = Math.max(0, Math.round(amount || 0))
   if (value === 0) {
     return {
       value,
-      isDeficit: false,
       color: 'gray',
       badge: null,
       hint: 'средства пока не накоплены',
@@ -85,7 +75,6 @@ export function treasuryState(amount, defaultHint = 'деньги дома с у
   }
   return {
     value,
-    isDeficit: false,
     color: 'teal',
     badge: null,
     hint: defaultHint,

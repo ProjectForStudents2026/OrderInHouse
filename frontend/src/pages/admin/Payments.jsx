@@ -65,24 +65,11 @@ export default function Payments() {
         <Text size="sm" c="dimmed">{activeHouse?.address} · внесение взносов и история поступлений</Text>
       </Stack>
 
-      {treasuryInfo.isDeficit && (
-        <Alert
-          color="red"
-          variant="light"
-          radius="lg"
-          icon={<IconAlertTriangle size={18} />}
-          title="Дефицит казны дома"
-        >
-          Баланс дома в минусе на {rub(Math.abs(treasuryInfo.value))}. Внесите платежи жильцов, чтобы вывести казну из дефицита и разблокировать списание работ.
-        </Alert>
-      )}
-
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
         <Stat
-          label="Казна дома"
+          label="Баланс дома"
           value={rub(treasuryInfo.value)}
           color={treasuryInfo.color}
-          badge={treasuryInfo.badge}
           hint={treasuryInfo.hint}
         />
         <Stat label="Всего внесено" value={rub(total)} color="blue" />

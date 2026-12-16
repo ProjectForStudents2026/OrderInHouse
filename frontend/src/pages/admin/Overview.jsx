@@ -41,27 +41,6 @@ export default function Overview({ onChange }) {
         </Stack>
       </Group>
 
-      {!loading && !errorS && treasuryInfo.isDeficit && (
-        <Alert
-          color="red"
-          variant="light"
-          radius="lg"
-          icon={<IconAlertTriangle size={18} />}
-          title="Казна дома в минусе"
-        >
-          <Group justify="space-between" wrap="wrap" gap="sm" align="center">
-            <Text size="sm">
-              Дефицит бюджета составляет {rub(Math.abs(treasuryInfo.value))}. Списание новых работ заблокировано до пополнения казны.
-            </Text>
-            {onChange && (
-              <Button size="xs" color="red" variant="light" onClick={() => onChange('payments')}>
-                Пополнить через платежи
-              </Button>
-            )}
-          </Group>
-        </Alert>
-      )}
-
       {loading ? (
         <Group justify="center" py="xl"><Loader /></Group>
       ) : errorS ? (
@@ -69,10 +48,9 @@ export default function Overview({ onChange }) {
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <Stat
-            label="Казна дома"
+            label="Баланс дома"
             value={rub(treasuryInfo.value)}
             color={treasuryInfo.color}
-            badge={treasuryInfo.badge}
             icon={IconWallet}
             hint={treasuryInfo.hint}
           />

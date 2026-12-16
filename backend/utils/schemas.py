@@ -79,7 +79,7 @@ class HouseResponse(BaseModel):
     monthly_fee: int = Field(..., description="Ежемесячный взнос с квартиры, ₽")
     margin_percent: int = Field(..., description="Фиксированная маржа УК, %")
     residents_count: int = Field(0, description="Количество одобренных жильцов")
-    treasury: int = Field(0, description="Казна дома, ₽")
+    treasury: int = Field(0, description="Баланс дома, ₽")
 
 
 class AnnouncementCreate(BaseModel):
@@ -136,11 +136,11 @@ class PersonalFinance(BaseModel):
     apartment_number: str | None = Field(None, description="Номер квартиры")
     monthly_fee: int = Field(0, description="Ежемесячный взнос дома, ₽")
     amount_due: int = Field(..., description="Сумма к оплате за текущий месяц, ₽")
-    treasury: int = Field(..., description="Общая казна дома, ₽")
+    treasury: int = Field(..., description="Общий баланс дома, ₽")
 
 
 class FinanceSummary(BaseModel):
-    treasury: int = Field(..., description="Общая казна дома, ₽")
+    treasury: int = Field(..., description="Общий баланс дома, ₽")
     monthly_fee: int = Field(..., description="Ежемесячный взнос с квартиры, ₽")
     apartments_count: int = Field(..., description="Количество квартир в доме")
     margin_percent: int = Field(..., description="Фиксированная маржа УК, %")

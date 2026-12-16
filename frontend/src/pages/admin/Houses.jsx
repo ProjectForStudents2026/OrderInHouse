@@ -146,11 +146,8 @@ export default function Houses({ onAdded }) {
                       <Group justify="space-between"><Text size="sm" c="dimmed">Маржа УК</Text><Text size="sm">{h.margin_percent}%</Text></Group>
                       <Group justify="space-between"><Text size="sm" c="dimmed">Жильцов</Text><Text size="sm">{h.residents_count}</Text></Group>
                       <Group justify="space-between">
-                        <Text size="sm" c="dimmed">Казна</Text>
-                        <Group gap={6}>
-                          <Text size="sm" c={treasuryState(h.treasury).color} fw={600}>{rub(h.treasury)}</Text>
-                          {h.treasury < 0 && <Badge size="xs" color="red" variant="light">Дефицит</Badge>}
-                        </Group>
+                        <Text size="sm" c="dimmed">Баланс</Text>
+                        <Text size="sm" c={treasuryState(h.treasury).color} fw={600}>{rub(treasuryState(h.treasury).value)}</Text>
                       </Group>
                     </Stack>
                     {h.id !== activeHouseId && (
@@ -178,7 +175,7 @@ export default function Houses({ onAdded }) {
                     <Table.Th ta="right">Взнос/мес.</Table.Th>
                     <Table.Th ta="right">Маржа УК</Table.Th>
                     <Table.Th ta="right">Жильцов</Table.Th>
-                    <Table.Th ta="right">Казна</Table.Th>
+                    <Table.Th ta="right">Баланс</Table.Th>
                     <Table.Th />
                   </Table.Tr>
                 </Table.Thead>
@@ -191,10 +188,7 @@ export default function Houses({ onAdded }) {
                       <Table.Td ta="right">{h.margin_percent}%</Table.Td>
                       <Table.Td ta="right">{h.residents_count}</Table.Td>
                       <Table.Td ta="right">
-                        <Group justify="flex-end" gap={6} wrap="nowrap">
-                          <Text size="sm" fw={600} c={treasuryState(h.treasury).color}>{rub(h.treasury)}</Text>
-                          {h.treasury < 0 && <Badge size="xs" color="red" variant="light">Дефицит</Badge>}
-                        </Group>
+                        <Text size="sm" fw={600} c={treasuryState(h.treasury).color}>{rub(treasuryState(h.treasury).value)}</Text>
                       </Table.Td>
                       <Table.Td ta="right">
                         <Group justify="flex-end" gap="xs" wrap="nowrap">

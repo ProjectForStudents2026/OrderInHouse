@@ -523,7 +523,7 @@ async def create_work(
     response_model=WorkResponse,
     summary="Обновить статус работы",
     responses={
-        status.HTTP_409_CONFLICT: {"description": "Недостаточно средств в казне дома"},
+        status.HTTP_409_CONFLICT: {"description": "Недостаточно средств на балансе дома"},
         status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
         status.HTTP_404_NOT_FOUND: {"description": "Работа не найдена"},
     },
@@ -544,17 +544,11 @@ async def update_work(
         await db.execute(select(House.id).where(House.id == work.house_id).with_for_update())
         available = await treasury(db, work.house_id)
         if work.cost > available:
-            if available < 0:
-                detail = (
-                    f"Казна дома в дефиците ({format_money(available)}): "
-                    f"списание работы ({format_money(work.cost)}) заблокировано до пополнения казны."
-                )
-            else:
-                detail = (
-                    f"Недостаточно средств в казне: доступно {format_money(available)}, "
-                    f"стоимость работы {format_money(work.cost)}."
-                )
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Недостаточно средств на балансе дома: доступно {format_money(available)}, "
+                       f"стоимость работы {format_money(work.cost)}.",
+            )
         await notify_house_residents(
             db,
             work.house_id,

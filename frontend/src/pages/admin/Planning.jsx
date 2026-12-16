@@ -23,10 +23,11 @@ export default function Planning() {
   )
   const works = (data || []).slice().sort((a, b) => (b.planned_date || '').localeCompare(a.planned_date || ''))
 
-  const treasuryAmount = summary?.treasury ?? 0
+  const treasuryAmount = Math.max(0, summary?.treasury ?? 0)
   const treasuryInfo = treasuryState(treasuryAmount)
   const plannedTotal = works.filter(w => w.status !== 'completed').reduce((s, w) => s + (w.cost || 0), 0)
-  const afterPlanned = treasuryAmount - plannedTotal
+  const shortage = Math.max(0, plannedTotal - treasuryAmount)
+  const afterPlanned = Math.max(0, treasuryAmount - plannedTotal)
 
   const [opened, modal] = useDisclosure(false)
   const [title, setTitle] = useState('')
@@ -85,14 +86,15 @@ export default function Planning() {
   }
 
   const confirmInsufficient = confirmWork ? confirmWork.cost > treasuryAmount : false
-  const confirmRemainder = confirmWork ? treasuryAmount - confirmWork.cost : 0
+  const confirmShortage = confirmWork ? Math.max(0, confirmWork.cost - treasuryAmount) : 0
+  const confirmRemainder = confirmWork ? Math.max(0, treasuryAmount - confirmWork.cost) : 0
 
   return (
     <Stack gap="lg">
       <Group justify="space-between" wrap="wrap" gap="sm">
         <Stack gap={2}>
           <Title order={2}>Работы</Title>
-          <Text size="sm" c="dimmed">{activeHouse?.address} · планирование работ дома и контроль казны</Text>
+          <Text size="sm" c="dimmed">{activeHouse?.address} · планирование работ дома и контроль баланса</Text>
         </Stack>
         <Button leftSection={<IconPlus size={16} />} onClick={openForm}>Добавить работу</Button>
       </Group>
@@ -100,10 +102,9 @@ export default function Planning() {
       {summary && (
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
           <Stat
-            label="Казна дома"
+            label="Баланс дома"
             value={rub(treasuryInfo.value)}
             color={treasuryInfo.color}
-            badge={treasuryInfo.badge}
             icon={IconWallet}
             hint={treasuryInfo.hint}
           />
@@ -115,19 +116,13 @@ export default function Planning() {
             hint={`запланировано работ: ${works.filter(w => w.status !== 'completed').length}`}
           />
           <Stat
-            label="Прогноз остатка"
+            label="Остаток после плана"
             value={rub(afterPlanned)}
-            color={afterPlanned < 0 ? 'orange' : 'teal'}
-            badge={afterPlanned < 0 ? 'Нужно пополнение' : null}
-            hint={afterPlanned < 0 ? `не хватит ${rub(Math.abs(afterPlanned))} на весь план` : 'хватает на все плановые работы'}
+            color={shortage > 0 ? 'orange' : 'teal'}
+            badge={shortage > 0 ? 'Нужно пополнение' : null}
+            hint={shortage > 0 ? `не хватает ${rub(shortage)} на весь план` : 'хватает на все плановые работы'}
           />
         </SimpleGrid>
-      )}
-
-      {treasuryInfo.isDeficit && (
-        <Alert color="red" variant="light" radius="lg" icon={<IconAlertTriangle size={18} />} title="Казна дома в минусе">
-          Дефицит составляет {rub(Math.abs(treasuryInfo.value))}. Списание выполненных работ заблокировано до пополнения казны через раздел «Платежи».
-        </Alert>
       )}
 
       {loading ? (
@@ -219,7 +214,7 @@ export default function Planning() {
 
             {summary && Number(amount) > treasuryAmount && (
               <Alert color="orange" variant="light" icon={<IconAlertTriangle size={16} />}>
-                Сейчас в казне {rub(treasuryAmount)} — работу можно добавить в план, но списать получится только после пополнения казны (чтобы баланс не ушёл в минус).
+                Сейчас на балансе дома {rub(treasuryAmount)} — работу можно добавить в план, но списать получится только после пополнения баланса.
               </Alert>
             )}
 
@@ -247,7 +242,7 @@ export default function Planning() {
             <Text size="sm" fw={600}>{confirmWork.title}</Text>
             <Stack gap={4}>
               <Group justify="space-between">
-                <Text size="sm" c="dimmed">Казна сейчас</Text>
+                <Text size="sm" c="dimmed">Баланс сейчас</Text>
                 <Text size="sm" fw={600} c={treasuryInfo.color}>{rub(treasuryAmount)}</Text>
               </Group>
               <Group justify="space-between">
@@ -256,17 +251,19 @@ export default function Planning() {
               </Group>
               <Divider />
               <Group justify="space-between">
-                <Text size="sm" fw={600}>Остаток после списания</Text>
-                <Text size="sm" fw={700} c={confirmRemainder < 0 ? 'red' : 'teal'}>{rub(confirmRemainder)}</Text>
+                <Text size="sm" fw={600}>{confirmInsufficient ? 'Не хватает' : 'Остаток после списания'}</Text>
+                <Text size="sm" fw={700} c={confirmInsufficient ? 'red' : 'teal'}>
+                  {confirmInsufficient ? rub(confirmShortage) : rub(confirmRemainder)}
+                </Text>
               </Group>
             </Stack>
 
             {confirmInsufficient ? (
               <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />}>
-                Недостаточно средств в казне: баланс уйдёт в минус на {rub(Math.abs(confirmRemainder))}. Сначала пополните казну в разделе «Платежи».
+                Недостаточно средств на балансе дома (не хватает {rub(confirmShortage)}). Списание в минус запрещено — сначала пополните баланс в разделе «Платежи».
               </Alert>
             ) : (
-              <Text size="xs" c="dimmed">Стоимость будет списана из казны дома.</Text>
+              <Text size="xs" c="dimmed">Стоимость будет списана с баланса дома.</Text>
             )}
 
             <Group justify="flex-end" mt="xs">

@@ -522,11 +522,7 @@ def build_finance_report(
             _section("Ключевые показатели"),
             _KpiCard(
                 [
-                    (
-                        "Казна дома (дефицит)" if treasury < 0 else "Казна дома",
-                        _money(treasury),
-                        BRAND_RED if treasury < 0 else BRAND_TEAL,
-                    ),
+                    ("Баланс дома", _money(max(0, treasury)), BRAND_TEAL),
                     ("Поступления за месяц", _money(income_total), False),
                     ("Расходы за месяц", _money(expenses), False),
                     ("Плата за управление", _money(fee), False),
@@ -629,11 +625,7 @@ def build_receipt_pdf(
             Spacer(1, 4),
             _KpiCard(
                 [
-                    (
-                        "Казна дома (дефицит)" if treasury < 0 else "Казна дома",
-                        _money(treasury),
-                        BRAND_RED if treasury < 0 else BRAND_TEAL,
-                    ),
+                    ("Баланс дома", _money(max(0, treasury)), BRAND_TEAL),
                     ("Расчётный период", period, False),
                     ("Статус оплаты", "Оплачено полностью" if amount_due == 0 else f"К доплате {_money(amount_due)}", amount_due == 0),
                 ],

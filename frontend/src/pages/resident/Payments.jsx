@@ -73,10 +73,9 @@ export default function Payments() {
             hint={due > 0 ? 'текущая задолженность' : 'задолженности нет'}
           />
           <Stat
-            label="Казна дома"
+            label="Баланс дома"
             value={rub(treasuryInfo.value)}
             color={treasuryInfo.color}
-            badge={treasuryInfo.badge}
             icon={IconWallet}
             hint={treasuryInfo.hint}
           />
