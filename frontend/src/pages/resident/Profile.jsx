@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, TextInput, Button, Avatar, Badge,
-  SimpleGrid, ThemeIcon, PasswordInput, Divider, FileButton, ActionIcon
+  SimpleGrid, ThemeIcon, PasswordInput, Divider, FileButton, ActionIcon, Alert
 } from '@mantine/core'
 import {
   IconDeviceFloppy, IconShieldLock, IconMapPin, IconCalendar,
-  IconHome, IconPhone, IconMail, IconUserCircle, IconCamera, IconTrash
+  IconHome, IconPhone, IconMail, IconUserCircle, IconCamera, IconTrash,
+  IconCircleCheck, IconAlertTriangle, IconSend
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { api, fileUrl } from '../../lib/api.js'
@@ -30,7 +31,67 @@ export default function Profile() {
   const [pwdError, setPwdError] = useState('')
   const [pwdSaving, setPwdSaving] = useState(false)
 
+  const [bindEmail, setBindEmail] = useState(authUser?.email || '')
+  const [bindCode, setBindCode] = useState('')
+  const [bindSent, setBindSent] = useState(false)
+  const [bindLoading, setBindLoading] = useState(false)
+  const [bindError, setBindError] = useState('')
+  const [bindCooldown, setBindCooldown] = useState(0)
+
+  useEffect(() => {
+    if (bindCooldown <= 0) return
+    const timer = setInterval(() => setBindCooldown(c => (c > 1 ? c - 1 : 0)), 1000)
+    return () => clearInterval(timer)
+  }, [bindCooldown])
+
   if (!authUser) return null
+
+  async function requestEmailCode(e) {
+    e?.preventDefault()
+    const target = bindEmail.trim()
+    if (!target || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target)) {
+      setBindError('Укажите корректный адрес электронной почты')
+      return
+    }
+    setBindError('')
+    setBindLoading(true)
+    try {
+      await api.post('/me/email/request', { email: target })
+      setBindSent(true)
+      setBindCooldown(60)
+      toast('Код подтверждения отправлен на почту', 'ok', 'Проверьте почту')
+    } catch (err) {
+      setBindError(err.message)
+    } finally {
+      setBindLoading(false)
+    }
+  }
+
+  async function confirmEmailCode(e) {
+    e.preventDefault()
+    const cleanCode = bindCode.replace(/\s+/g, '')
+    if (!/^\d{6}$/.test(cleanCode)) {
+      setBindError('Введите 6-значный код из письма')
+      return
+    }
+    setBindError('')
+    setBindLoading(true)
+    try {
+      const updated = await api.post('/me/email/confirm', {
+        email: bindEmail.trim(),
+        code: cleanCode,
+      })
+      setEmail(updated.email || bindEmail.trim())
+      setBindCode('')
+      setBindSent(false)
+      await refreshUser()
+      toast('Электронная почта успешно привязана и подтверждена', 'ok', 'Почта привязана')
+    } catch (err) {
+      setBindError(err.message)
+    } finally {
+      setBindLoading(false)
+    }
+  }
 
   async function saveProfile(e) {
     e.preventDefault()
@@ -159,6 +220,13 @@ export default function Profile() {
                 </Badge>
               )}
               <Badge variant="light" color="gray">@{authUser.username}</Badge>
+              <Badge
+                variant="light"
+                color={authUser.email_verified ? 'teal' : 'yellow'}
+                leftSection={authUser.email_verified ? <IconCircleCheck size={12} /> : null}
+              >
+                {authUser.email_verified ? 'Почта подтверждена' : 'Почта не подтверждена'}
+              </Badge>
             </Group>
             <Group gap="lg" mt={2} wrap="wrap">
               <Group gap={6} wrap="nowrap">
@@ -249,6 +317,82 @@ export default function Profile() {
             </Button>
           </Stack>
         </form>
+      </Card>
+
+      <Card withBorder radius="lg" padding="lg">
+        <Group justify="space-between" wrap="wrap" gap="xs" mb="sm">
+          <Group gap="xs">
+            <ThemeIcon variant="light" color="blue" radius="md" size={30}><IconMail size={18} /></ThemeIcon>
+            <Text fw={700}>Привязка электронной почты</Text>
+          </Group>
+          <Badge
+            variant="light"
+            color={authUser.email_verified ? 'teal' : 'yellow'}
+            leftSection={authUser.email_verified ? <IconCircleCheck size={13} /> : null}
+          >
+            {authUser.email_verified ? `Подтверждена: ${authUser.email}` : 'Не подтверждена'}
+          </Badge>
+        </Group>
+        <Text size="sm" c="dimmed" mb="md">
+          Привязанная и подтверждённая почта используется для восстановления пароля, если вы его забудете.
+        </Text>
+
+        <Stack gap="md">
+          <form onSubmit={requestEmailCode}>
+            <Group align="flex-end" wrap="wrap" gap="sm">
+              <TextInput
+                label="Адрес электронной почты"
+                placeholder="ivan@example.com"
+                value={bindEmail}
+                onChange={e => { setBindEmail(e.currentTarget.value); setBindSent(false) }}
+                leftSection={<IconMail size={16} />}
+                style={{ flex: 1, minWidth: 220 }}
+                required
+              />
+              <Button
+                type="submit"
+                variant="light"
+                leftSection={<IconSend size={15} />}
+                loading={bindLoading && !bindSent}
+                disabled={bindCooldown > 0}
+              >
+                {bindCooldown > 0 ? `Повторно через ${bindCooldown} с` : 'Отправить код'}
+              </Button>
+            </Group>
+          </form>
+
+          {bindSent && (
+            <form onSubmit={confirmEmailCode}>
+              <Stack gap="sm">
+                <Alert color="teal" variant="light" icon={<IconCircleCheck size={18} />}>
+                  Код отправлен на {bindEmail.trim()}. Введите 6 цифр из письма (срок действия — 15 минут).
+                </Alert>
+                <Group align="flex-end" wrap="wrap" gap="sm">
+                  <TextInput
+                    label="Код подтверждения"
+                    placeholder="000000"
+                    value={bindCode}
+                    onChange={e => setBindCode(e.currentTarget.value.replace(/[^\d]/g, '').slice(0, 6))}
+                    inputMode="numeric"
+                    maxLength={6}
+                    w={180}
+                    styles={{ input: { letterSpacing: '0.2em', fontWeight: 700, textAlign: 'center' } }}
+                    required
+                  />
+                  <Button type="submit" loading={bindLoading} leftSection={<IconCircleCheck size={16} />}>
+                    Подтвердить почту
+                  </Button>
+                </Group>
+              </Stack>
+            </form>
+          )}
+
+          {bindError && (
+            <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
+              {bindError}
+            </Alert>
+          )}
+        </Stack>
       </Card>
 
       <Card withBorder radius="lg" padding="lg">

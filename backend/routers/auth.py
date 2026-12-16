@@ -1,19 +1,37 @@
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import House, User, UserPhoto
+from database.models import EmailCode, House, User, UserPhoto
 from utils.files import save_photo
+from utils.mailer import (
+    generate_code,
+    hash_code,
+    mask_email,
+    normalize_email,
+    send_password_reset_email,
+    verify_code_hash,
+)
 from utils.notifications import notify_admins
-from utils.schemas import LoginRequest, RegisterRequest, UserResponse
+from utils.schemas import (
+    ForgotPasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+    UserResponse,
+)
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
 from config import settings
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
+
+RESET_TTL_MINUTES = 15
+MAX_RESET_ATTEMPTS = 5
 
 
 @router.post(
@@ -108,3 +126,152 @@ async def login(
 async def logout(response: Response) -> dict:
     clear_auth_cookie(response)
     return {"detail": "Успешный выход"}
+
+
+async def _find_user_by_identifier(db: AsyncSession, identifier: str) -> User | None:
+    ident = identifier.strip()
+    if not ident:
+        return None
+    result = await db.execute(
+        select(User).where(
+            or_(
+                User.username == ident,
+                func.lower(User.email) == normalize_email(ident),
+            )
+        )
+    )
+    return result.scalars().first()
+
+
+@router.post(
+    "/forgot-password",
+    summary="Запросить код восстановления пароля на привязанную почту",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "К аккаунту не привязана подтверждённая почта"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
+        status.HTTP_404_NOT_FOUND: {"description": "Пользователь не найден"},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Почтовый сервер недоступен"},
+    },
+)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    if payload.secret_key != settings.password_system_authenication:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
+
+    user = await _find_user_by_identifier(db, payload.identifier)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Пользователь с таким логином или почтой не найден",
+        )
+    if not user.email or not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="К аккаунту не привязана подтверждённая почта. Привяжите её в личном кабинете или обратитесь в УК.",
+        )
+
+    target = normalize_email(user.email)
+    code = generate_code()
+    try:
+        await send_password_reset_email(target, code, RESET_TTL_MINUTES)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Не удалось отправить письмо через почтовый сервер: {exc}",
+        ) from exc
+
+    await db.execute(
+        update(EmailCode)
+        .where(
+            EmailCode.user_id == user.id,
+            EmailCode.purpose == "reset_password",
+            EmailCode.used.is_(False),
+        )
+        .values(used=True)
+    )
+    db.add(
+        EmailCode(
+            user_id=user.id,
+            purpose="reset_password",
+            target_email=target,
+            code_hash=hash_code(code),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=RESET_TTL_MINUTES),
+        )
+    )
+    await db.commit()
+    return {
+        "detail": "Код для восстановления пароля отправлен на привязанную почту",
+        "masked_email": mask_email(target),
+        "expires_in_minutes": RESET_TTL_MINUTES,
+    }
+
+
+@router.post(
+    "/reset-password",
+    summary="Сбросить пароль по коду из письма",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "Неверный или просроченный код восстановления"},
+        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
+    },
+)
+async def reset_password(
+    payload: ResetPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    if payload.secret_key != settings.password_system_authenication:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
+
+    user = await _find_user_by_identifier(db, payload.identifier)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неверный код восстановления или логин",
+        )
+
+    result = await db.execute(
+        select(EmailCode)
+        .where(
+            EmailCode.user_id == user.id,
+            EmailCode.purpose == "reset_password",
+            EmailCode.used.is_(False),
+        )
+        .order_by(EmailCode.id.desc())
+        .limit(1)
+    )
+    record = result.scalar_one_or_none()
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Код восстановления не найден. Запросите новый код.",
+        )
+
+    now = datetime.now(timezone.utc)
+    expires_at = (
+        record.expires_at
+        if record.expires_at.tzinfo is not None
+        else record.expires_at.replace(tzinfo=timezone.utc)
+    )
+    if expires_at < now:
+        record.used = True
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Срок действия кода истёк. Запросите новый код.",
+        )
+
+    if not verify_code_hash(payload.code, record.code_hash):
+        record.attempts += 1
+        if record.attempts >= MAX_RESET_ATTEMPTS:
+            record.used = True
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неверный код восстановления",
+        )
+
+    record.used = True
+    user.hashed_password = hash_password(payload.new_password)
+    await db.commit()
+    return {"detail": "Пароль успешно обновлён. Теперь вы можете войти с новым паролем."}

@@ -4,31 +4,31 @@ export default function Stat({ label, value, hint, color = 'teal', icon: Icon, b
   return (
     <Card
       withBorder
-      radius="lg"
+      radius="md"
       padding="lg"
       className="stat-card"
       style={{ '--card-accent': `var(--mantine-color-${color}-5)` }}
     >
-      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm" style={{ position: 'relative', zIndex: 1 }}>
+      <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
         <div style={{ minWidth: 0 }}>
           <Group gap={8} wrap="nowrap">
-            <Text size="xs" c="dimmed" fw={700} tt="uppercase" style={{ letterSpacing: '0.06em' }}>
+            <Text size="xs" c="dimmed" fw={700} tt="uppercase" style={{ letterSpacing: '0.08em' }}>
               {label}
             </Text>
             {badge && (
-              <Badge size="xs" color={color} variant="light" radius="sm">
+              <Badge size="xs" color={color} variant="light" radius="xs">
                 {badge}
               </Badge>
             )}
           </Group>
-          <Text fz={28} fw={800} lh={1.15} mt={8} c={color} className="stat-card-value">
+          <Text fz={30} fw={700} lh={1.12} mt={10} c={color} className="stat-card-value">
             {value}
           </Text>
-          {hint && <Text size="xs" c="dimmed" mt={6}>{hint}</Text>}
+          {hint && <Text size="xs" c="dimmed" mt={8}>{hint}</Text>}
         </div>
         {Icon && (
-          <ThemeIcon variant="light" color={color} size={42} radius="md">
-            <Icon size={22} />
+          <ThemeIcon variant="light" color={color} size={42} radius="sm">
+            <Icon size={21} stroke={1.8} />
           </ThemeIcon>
         )}
       </Group>

@@ -39,6 +39,13 @@ class Settings:
         ]
         self.password_system_authenication = os.getenv("PASSWORD_SYSTEM_AUTHENICATION", "")
         self.dadata_api_key = os.getenv("DADATA_API_KEY", "")
+        self.smtp_host = os.getenv("SMTP_HOST", "").strip()
+        self.smtp_port = int(os.getenv("SMTP_PORT", "1025"))
+        self.smtp_user = os.getenv("SMTP_USER", "").strip()
+        self.smtp_password = os.getenv("SMTP_PASSWORD", "")
+        self.smtp_from = os.getenv("SMTP_FROM", "Ясный Дом <noreply@yasnydom.local>").strip()
+        self.smtp_use_tls = os.getenv("SMTP_USE_TLS", "false").lower() == "true"
+        self.smtp_use_ssl = os.getenv("SMTP_USE_SSL", "false").lower() == "true"
 
 
 settings = Settings()

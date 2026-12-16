@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Badge, Button, SegmentedControl,
-  Modal, ThemeIcon, Center, Loader, Alert, Box, ActionIcon, CloseButton
+  Modal, ThemeIcon, Center, Loader, Alert, Box, ActionIcon, CloseButton,
+  Pagination, TextInput
 } from '@mantine/core'
 import {
   IconCheck, IconX, IconReceipt2, IconPhotoOff, IconAlertTriangle,
-  IconTrash, IconLock, IconChevronLeft, IconChevronRight, IconDownload
+  IconTrash, IconLock, IconChevronLeft, IconChevronRight, IconDownload, IconSearch
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { formatDate, residentColor, residentStatusLabel } from '../../lib/utils.js'
@@ -18,9 +19,13 @@ const STATUS_MESSAGES = {
   blocked: ['Жилец заблокирован', 'err']
 }
 
+const RESIDENTS_PER_PAGE = 10
+
 export default function Residents() {
   const { toast, activeHouseId, activeHouse } = useApp()
   const [filter, setFilter] = useState('all')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [docsOf, setDocsOf] = useState(null)
   const [photoIndex, setPhotoIndex] = useState(0)
   const [confirmOf, setConfirmOf] = useState(null)
@@ -30,10 +35,25 @@ export default function Residents() {
     !!activeHouseId
   )
 
+  useEffect(() => {
+    setPage(1)
+  }, [filter, search, activeHouseId])
+
   const all = [...(data || [])].sort(
     (a, b) => a.apartment_number.localeCompare(b.apartment_number, undefined, { numeric: true })
   )
-  const rows = filter === 'all' ? all : all.filter(r => r.status === filter)
+  const byStatus = filter === 'all' ? all : all.filter(r => r.status === filter)
+  const q = search.trim().toLowerCase()
+  const rows = q
+    ? byStatus.filter(r =>
+        String(r.fio || '').toLowerCase().includes(q) ||
+        String(r.apartment_number || '').toLowerCase().includes(q)
+      )
+    : byStatus
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / RESIDENTS_PER_PAGE))
+  const safePage = Math.min(page, totalPages)
+  const pagedRows = rows.slice((safePage - 1) * RESIDENTS_PER_PAGE, safePage * RESIDENTS_PER_PAGE)
 
   const photos = docsOf?.photos || []
   const current = photos[photoIndex]
@@ -75,19 +95,28 @@ export default function Residents() {
         <Text size="sm" c="dimmed">{activeHouse?.address} · одобрение, блокировка и удаление регистраций</Text>
       </Stack>
 
-      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <SegmentedControl
-          value={filter}
-          onChange={setFilter}
-          data={[
-            { value: 'all', label: 'Все' },
-            { value: 'pending', label: 'На проверке' },
-            { value: 'approved', label: 'Одобрены' },
-            { value: 'rejected', label: 'Отклонены' },
-            { value: 'blocked', label: 'Заблокированы' }
-          ]}
+      <Group justify="space-between" wrap="wrap" gap="sm" align="center">
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', maxWidth: '100%' }}>
+          <SegmentedControl
+            value={filter}
+            onChange={setFilter}
+            data={[
+              { value: 'all', label: 'Все' },
+              { value: 'pending', label: 'На проверке' },
+              { value: 'approved', label: 'Одобрены' },
+              { value: 'rejected', label: 'Отклонены' },
+              { value: 'blocked', label: 'Заблокированы' }
+            ]}
+          />
+        </div>
+        <TextInput
+          placeholder="Поиск по ФИО или кв."
+          leftSection={<IconSearch size={15} />}
+          value={search}
+          onChange={e => setSearch(e.currentTarget.value)}
+          w={{ base: '100%', sm: 240 }}
         />
-      </div>
+      </Group>
 
       {loading ? (
         <Group justify="center" py="xl"><Loader /></Group>
@@ -99,11 +128,11 @@ export default function Residents() {
         </Card>
       ) : (
         <Stack gap="sm">
-          {rows.map(r => (
+          {pagedRows.map(r => (
             <Card key={r.id} withBorder radius="md" padding="md">
-              <Group justify="space-between" wrap="nowrap" align="flex-start">
-                <Stack gap={4}>
-                  <Text fw={700}>{r.fio}</Text>
+              <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
+                <Stack gap={4} style={{ minWidth: 0 }}>
+                  <Text fw={700} style={{ overflowWrap: 'anywhere' }}>{r.fio}</Text>
                   <Text size="sm" c="dimmed">
                     Кв. {r.apartment_number} · {formatDate(r.created_at)}
                   </Text>
@@ -116,7 +145,7 @@ export default function Residents() {
                 <Badge color={residentColor(r.status)} style={{ flexShrink: 0 }}>{residentStatusLabel(r.status)}</Badge>
               </Group>
 
-              <Group justify="space-between" mt="md" gap="xs">
+              <Group justify="space-between" mt="md" gap="xs" wrap="wrap">
                 <Button
                   size="sm"
                   variant="subtle"
@@ -127,7 +156,7 @@ export default function Residents() {
                   Документы{r.photos?.length ? ` (${r.photos.length})` : ''}
                 </Button>
 
-                <Group gap="xs">
+                <Group gap="xs" wrap="wrap">
                   {r.status !== 'approved' && (
                     <Button size="sm" leftSection={<IconCheck size={16} />} onClick={() => setStatus(r.id, 'approved')}>
                       Одобрить
@@ -162,6 +191,15 @@ export default function Residents() {
               </Group>
             </Card>
           ))}
+
+          {totalPages > 1 && (
+            <Group justify="space-between" align="center" wrap="wrap" gap="sm" pt="xs">
+              <Text size="xs" c="dimmed">
+                Показано {(safePage - 1) * RESIDENTS_PER_PAGE + 1}–{Math.min(safePage * RESIDENTS_PER_PAGE, rows.length)} из {rows.length}
+              </Text>
+              <Pagination total={totalPages} value={safePage} onChange={setPage} size="sm" />
+            </Group>
+          )}
         </Stack>
       )}
 

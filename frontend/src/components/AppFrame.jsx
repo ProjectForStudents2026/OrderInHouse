@@ -53,17 +53,19 @@ export default function AppFrame({ sections, value, onChange, children }) {
 
   return (
     <AppShell
-      header={{ height: 60 }}
-      navbar={isMobile ? undefined : { width: 244 }}
-      footer={isMobile ? { height: 68 } : undefined}
-      padding="md"
+      header={{ height: 64 }}
+      navbar={isMobile ? undefined : { width: 252 }}
+      footer={isMobile ? { height: 70 } : undefined}
+      padding={{ base: 'md', sm: 'lg' }}
     >
       <AppShell.Header>
-        <Group h="100%" px={{ base: 'sm', sm: 'md' }} gap="xs" justify="space-between" wrap="nowrap">
+        <Group h="100%" px={{ base: 'sm', sm: 'lg' }} gap="xs" justify="space-between" wrap="nowrap">
           <Group gap={{ base: 'xs', sm: 'md' }} wrap="nowrap" style={{ minWidth: 0, overflow: 'hidden' }}>
             <Logo onClick={() => onChange(sections[0].value)} />
             {residentHouse && (
-              <Text size="sm" c="dimmed" visibleFrom="sm">дом «{residentHouse}»</Text>
+              <Badge variant="light" color="gray" radius="xl" size="sm" visibleFrom="sm">
+                {residentHouse}
+              </Badge>
             )}
           </Group>
 
@@ -87,7 +89,7 @@ export default function AppFrame({ sections, value, onChange, children }) {
               width={220}
             >
               <Menu.Target>
-                <UnstyledButton aria-label="Профиль">
+                <UnstyledButton aria-label="Профиль" className="yd-profile-trigger">
                   <ProfileBlock
                     role={isAdmin ? 'admin' : 'resident'}
                     name={authUser?.fio}
@@ -118,27 +120,31 @@ export default function AppFrame({ sections, value, onChange, children }) {
       </AppShell.Header>
 
       {!isMobile && (
-        <AppShell.Navbar p="sm">
+        <AppShell.Navbar p="md">
+          <Text size="10px" fw={800} tt="uppercase" c="dimmed" px={12} mb={8} style={{ letterSpacing: '0.08em' }}>
+            {isAdmin ? 'Управление домом' : 'Личный кабинет'}
+          </Text>
           <Stack gap={4}>
             {sections.map(s => (
               <NavLink
                 key={s.value}
                 label={s.label}
-                leftSection={<s.icon size={18} />}
+                leftSection={<s.icon size={18} stroke={1.8} />}
                 rightSection={s.value === 'requests' && requestsCount > 0 ? (
                   <Badge size="sm" circle color="red">{requestsCount > 99 ? '99+' : requestsCount}</Badge>
                 ) : null}
                 active={value === s.value}
                 onClick={() => onChange(s.value)}
                 variant="light"
-                style={{ borderRadius: 8 }}
               />
             ))}
           </Stack>
         </AppShell.Navbar>
       )}
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main>
+        <div className="yd-main-container">{children}</div>
+      </AppShell.Main>
 
       {isMobile && (
         <AppShell.Footer>

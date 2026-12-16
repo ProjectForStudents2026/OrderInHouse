@@ -2,21 +2,45 @@ import { createTheme } from '@mantine/core'
 
 export const theme = createTheme({
   primaryColor: 'teal',
-  primaryShade: 6,
-  defaultRadius: 'md',
-  fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-  headings: { fontWeight: '700' },
-  defaultGradient: { from: 'teal', to: 'cyan', deg: 135 },
+  primaryShade: { light: 7, dark: 5 },
+  defaultRadius: 'sm',
+  fontFamily: '"Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  headings: {
+    fontFamily: '"Tektur", "Montserrat", system-ui, sans-serif',
+    fontWeight: '600',
+  },
+  defaultGradient: { from: 'teal.7', to: 'teal.5', deg: 135 },
   cursorType: 'pointer',
   components: {
     Card: {
-      defaultProps: { radius: 'lg' }
-    },
-    Button: {
-      defaultProps: { radius: 'md' }
+      defaultProps: { radius: 'md' },
     },
     Paper: {
-      defaultProps: { radius: 'lg' }
-    }
-  }
+      defaultProps: { radius: 'md' },
+    },
+    Modal: {
+      defaultProps: { radius: 'md', overlayProps: { blur: 4, backgroundOpacity: 0.5 } },
+    },
+    Button: {
+      defaultProps: { radius: 'sm' },
+    },
+    TextInput: {
+      defaultProps: { radius: 'sm' },
+    },
+    PasswordInput: {
+      defaultProps: { radius: 'sm' },
+    },
+    NumberInput: {
+      defaultProps: { radius: 'sm' },
+    },
+    Select: {
+      defaultProps: { radius: 'sm' },
+    },
+    Textarea: {
+      defaultProps: { radius: 'sm' },
+    },
+    Badge: {
+      defaultProps: { radius: 'xs' },
+    },
+  },
 })

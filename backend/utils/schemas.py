@@ -38,6 +38,7 @@ class UserResponse(BaseModel):
     floor: str | None = Field(None, description="Этаж")
     phone: str | None = Field(None, description="Телефон")
     email: str | None = Field(None, description="Электронная почта")
+    email_verified: bool = Field(False, description="Почта подтверждена")
     avatar_url: str | None = Field(None, description="Ссылка на фото профиля")
     status: str = Field(..., description="Статус: pending, approved или rejected")
     agreement_accepted: bool = Field(..., description="Согласие с пользовательским соглашением")
@@ -56,6 +57,27 @@ class ProfileUpdate(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(..., description="Текущий пароль")
     new_password: str = Field(..., min_length=6, max_length=128, description="Новый пароль (не короче 6 символов)")
+
+
+class EmailBindRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255, description="Адрес электронной почты для привязки")
+
+
+class EmailBindConfirm(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255, description="Адрес электронной почты")
+    code: str = Field(..., min_length=6, max_length=6, description="6-значный код из письма")
+
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=1, max_length=255, description="Логин или привязанная электронная почта")
+    secret_key: str = Field(..., description="Ключ доступа к системе")
+
+
+class ResetPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=1, max_length=255, description="Логин или привязанная электронная почта")
+    code: str = Field(..., min_length=6, max_length=6, description="6-значный код из письма")
+    new_password: str = Field(..., min_length=6, max_length=128, description="Новый пароль (не короче 6 символов)")
+    secret_key: str = Field(..., description="Ключ доступа к системе")
 
 
 class HouseCreate(BaseModel):

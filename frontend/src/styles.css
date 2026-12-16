@@ -1,71 +1,366 @@
+/* ==========================================================================
+   Ясный Дом — Architectural Flat Design System (Teal & Violet Palette)
+   ========================================================================== */
+
+:root,
+[data-mantine-color-scheme='light'] {
+  --yd-brand: #0b6b5f;
+  --yd-brand-dark: #08554b;
+  --yd-brand-deep: #06443c;
+  --yd-accent: #14b8a6;
+  --yd-accent-light: #5eead4;
+  --yd-violet: #7c3aed;
+  --yd-violet-dark: #5b21b6;
+
+  --yd-canvas: #f1f7f6;
+  --yd-surface: #ffffff;
+  --yd-surface-subtle: #f7fbfa;
+  --yd-border: #d8e6e4;
+  --yd-border-strong: #b7d2ce;
+  --yd-divider: #e2eeec;
+  --yd-header-bg: #ffffff;
+  --yd-text-strong: #0e1f1d;
+}
+
+[data-mantine-color-scheme='dark'] {
+  --yd-brand: #0b6b5f;
+  --yd-brand-dark: #094f46;
+  --yd-brand-deep: #063832;
+  --yd-accent: #14b8a6;
+  --yd-accent-light: #5eead4;
+  --yd-violet: #7c3aed;
+  --yd-violet-dark: #5b21b6;
+
+  --mantine-color-body: #0b0f14;
+  --mantine-color-default: #121822;
+  --mantine-color-default-hover: #18212f;
+  --mantine-color-default-border: rgba(255, 255, 255, 0.11);
+  --mantine-color-dark-4: rgba(255, 255, 255, 0.13);
+  --mantine-color-dark-5: #17202c;
+  --mantine-color-dark-6: #0d131c;
+  --mantine-color-dark-7: #111720;
+  --mantine-color-dark-8: #0b0f14;
+  --yd-canvas: #0b0f14;
+  --yd-surface: #111720;
+  --yd-surface-subtle: #0d131c;
+  --yd-border: rgba(255, 255, 255, 0.10);
+  --yd-border-strong: rgba(255, 255, 255, 0.20);
+  --yd-divider: rgba(255, 255, 255, 0.08);
+  --yd-header-bg: #0f151e;
+  --yd-text-strong: #f1f5f9;
+}
 
 html {
   scroll-behavior: smooth;
 }
 
 body {
-  background-color: var(--mantine-color-body);
-  background-image:
-    radial-gradient(960px 540px at 100% -10%, rgba(13, 148, 136, 0.13), transparent 60%),
-    radial-gradient(840px 500px at -10% 108%, rgba(124, 58, 237, 0.09), transparent 60%);
-  background-attachment: fixed;
+  background-color: var(--yd-canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-body::after {
-  content: '';
-  position: fixed;
-  inset: -25%;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle 360px at 18% 26%, rgba(13, 148, 136, 0.16), transparent 70%),
-    radial-gradient(circle 340px at 84% 72%, rgba(34, 139, 230, 0.13), transparent 70%),
-    radial-gradient(circle 310px at 56% 10%, rgba(124, 58, 237, 0.11), transparent 70%);
-  filter: blur(38px);
-  animation: yd-bg-float 32s ease-in-out infinite;
+::selection {
+  background: rgba(20, 184, 166, 0.28);
+  color: inherit;
 }
 
-@keyframes yd-bg-float {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(3%, -2.5%, 0) scale(1.07); }
-  66% { transform: translate3d(-3%, 2.5%, 0) scale(0.96); }
+h1, h2, h3, .yd-display {
+  font-family: "Tektur", "Montserrat", system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
+
+/* ==========================================================================
+   Eyebrow / Kicker & Architectural Elements
+   ========================================================================== */
+
+.yd-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "Montserrat", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--yd-accent);
+}
+
+.yd-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background-color: var(--yd-accent);
+  flex-shrink: 0;
+}
+
+.yd-eyebrow--invert {
+  color: var(--yd-accent-light);
+}
+
+.yd-eyebrow--invert::before {
+  background-color: var(--yd-accent-light);
+}
+
+.yd-bullet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yd-bullet-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mantine-color-dimmed);
+}
+
+.yd-bullet-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background-color: var(--yd-accent);
+}
+
+/* ==========================================================================
+   AppShell & Public Header
+   ========================================================================== */
 
 .mantine-AppShell-header,
 .mantine-AppShell-navbar,
 .mantine-AppShell-footer {
-  background-color: color-mix(in srgb, var(--mantine-color-body) 84%, transparent) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+  background-color: var(--yd-header-bg) !important;
+  border-color: var(--yd-border) !important;
 }
 
 .yd-public-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: color-mix(in srgb, var(--mantine-color-body) 84%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  background-color: var(--yd-header-bg);
+  border-bottom: 1px solid var(--yd-border);
 }
 
-::selection {
-  background: var(--mantine-color-teal-2);
-  color: var(--mantine-color-teal-9);
+.yd-public-nav-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
-h1, h2, h3 {
-  letter-spacing: -0.01em;
+.yd-public-nav-link:hover {
+  color: var(--yd-accent);
+  background-color: color-mix(in srgb, var(--yd-accent) 8%, transparent);
 }
 
+.yd-main-container {
+  max-width: 1200px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.mantine-AppShell-main > * {
+  animation: yd-fade-in 200ms ease both;
+}
+
+@keyframes yd-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.yd-profile-trigger {
+  padding: 4px 10px 4px 5px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.yd-profile-trigger:hover {
+  background-color: color-mix(in srgb, var(--mantine-color-text) 5%, transparent);
+  border-color: var(--yd-border);
+}
+
+/* Sidebar Navigation */
+.mantine-NavLink-root {
+  border-radius: 6px !important;
+  padding: 9px 12px !important;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mantine-NavLink-root[data-active] {
+  background-color: color-mix(in srgb, var(--yd-accent) 14%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--yd-accent);
+}
+
+/* ==========================================================================
+   Landing Sections (Full-Bleed Architectural Layout)
+   ========================================================================== */
+
+.yd-landing-container {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(1.15rem, 3.6vw, 2.5rem);
+  width: 100%;
+}
+
+.yd-landing-stage {
+  flex: 1;
+  background:
+    radial-gradient(620px 360px at 78% 18%, rgba(20, 184, 166, 0.13), transparent 68%),
+    radial-gradient(520px 340px at 76% 68%, rgba(124, 58, 237, 0.09), transparent 70%);
+}
+
+.yd-min-hero {
+  padding-top: clamp(1.75rem, 3.2vw, 2.75rem);
+  padding-bottom: clamp(1.5rem, 2.5vw, 2.25rem);
+}
+
+.yd-title-accent {
+  background: linear-gradient(120deg, #14b8a6 0%, #5eead4 65%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.yd-hero-building {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  filter: drop-shadow(0 18px 38px rgba(20, 184, 166, 0.22));
+}
+
+.yd-min-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  padding-top: 18px;
+  margin-top: 6px;
+  border-top: 1px solid var(--yd-divider);
+}
+
+.yd-min-stat-num {
+  font-family: "Tektur", system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--yd-accent);
+}
+
+/* Advantages Box */
+.yd-advantages-box {
+  background-color: var(--yd-surface);
+  border: 1px solid var(--yd-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.yd-advantages-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.yd-advantage-item {
+  padding: 18px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-right: 1px solid var(--yd-divider);
+}
+
+.yd-advantage-item:last-child {
+  border-right: none;
+}
+
+.yd-advantage-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: color-mix(in srgb, var(--yd-accent) 11%, transparent);
+  color: var(--yd-accent);
+  flex-shrink: 0;
+}
+
+/* Sections */
+.yd-section {
+  padding-block: clamp(2.5rem, 4.5vw, 3.75rem);
+}
+
+.yd-min-role-card {
+  --card-accent: #14b8a6;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--yd-surface);
+  border: 1px solid var(--yd-border);
+  border-radius: 14px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: border-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.yd-min-role-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    280px circle at 100% 0%,
+    color-mix(in srgb, var(--card-accent) 14%, transparent),
+    transparent 70%
+  );
+  opacity: 0.7;
+  transition: opacity 220ms ease;
+}
+
+.yd-min-role-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--card-accent) 60%, var(--yd-border));
+  box-shadow: 0 16px 36px -22px color-mix(in srgb, var(--card-accent) 55%, transparent);
+}
+
+.yd-min-role-card:hover::before {
+  opacity: 1;
+}
+
+.yd-min-footer {
+  border-top: 1px solid var(--yd-border);
+  padding-block: 12px;
+}
+
+/* ==========================================================================
+   Flat Cards, Stat Cards & Action Tiles (Inside Cabinets)
+   ========================================================================== */
 
 .mantine-Card-root {
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+  background-color: var(--yd-surface);
+  border-color: var(--yd-border);
+  box-shadow: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.hero-card {
+  background-color: var(--yd-surface) !important;
+  border-color: var(--yd-border) !important;
+  border-left: 4px solid var(--yd-accent) !important;
 }
 
 .stat-card,
@@ -73,163 +368,124 @@ h1, h2, h3 {
   --card-accent: var(--mantine-color-teal-5);
   position: relative;
   overflow: hidden;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
-}
-
-.stat-card::before,
-.yd-card-lift::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    240px circle at 100% 0%,
-    color-mix(in srgb, var(--card-accent) 16%, transparent),
-    transparent 70%
-  );
-  opacity: 0.65;
-  transition: opacity 240ms ease;
-}
-
-.stat-card .mantine-ThemeIcon-root,
-.yd-card-lift .mantine-ThemeIcon-root {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: var(--yd-border);
 }
 
 .stat-card-value {
+  font-family: "Tektur", "Montserrat", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
+
+.yd-action-tile {
+  --tile-accent: var(--mantine-color-teal-5);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--yd-border);
+  background-color: var(--yd-surface-subtle);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+/* ==========================================================================
+   Tables, Inputs, Modals & Buttons (Flat & Crisp)
+   ========================================================================== */
 
 .mantine-Table-thead .mantine-Table-th {
   font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--mantine-color-dimmed);
   font-weight: 700;
+  border-bottom-color: var(--yd-border-strong);
 }
 
 .mantine-Table-td {
   font-variant-numeric: tabular-nums;
+  border-color: var(--yd-divider);
 }
 
 .mantine-Table-tbody .mantine-Table-tr {
   transition: background-color 140ms ease;
 }
 
+.mantine-Input-input {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+[data-mantine-color-scheme='dark'] .mantine-Input-input {
+  background-color: #0c121a;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+[data-mantine-color-scheme='dark'] .mantine-Input-input::placeholder {
+  color: #64748b;
+}
+
+[data-mantine-color-scheme='dark'] .mantine-Input-input:focus,
+[data-mantine-color-scheme='dark'] .mantine-Input-input:focus-within {
+  border-color: var(--yd-accent);
+  background-color: #0e1620;
+}
+
+[data-mantine-color-scheme='dark'] .mantine-SegmentedControl-root {
+  background-color: #0c121a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-mantine-color-scheme='dark'] .mantine-SegmentedControl-indicator {
+  background-color: #182230;
+}
+
+.mantine-Modal-content,
+.mantine-Menu-dropdown,
+.mantine-Popover-dropdown {
+  background-color: var(--yd-surface);
+  border: 1px solid var(--yd-border-strong);
+}
+
 .mantine-Button-root {
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .mantine-ActionIcon-root {
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 160ms ease,
-    color 160ms ease;
-}
-
-.mantine-NavLink-root {
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-  font-weight: 500;
-}
-
-.mantine-NavLink-section {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hero-card {
-  background:
-    linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(124, 58, 237, 0.06) 62%, transparent 100%),
-    radial-gradient(420px 200px at 105% -20%, rgba(20, 184, 166, 0.18), transparent 70%);
-}
-
-.mantine-AppShell-main > * {
-  animation: yd-fade-in 240ms ease both;
-}
-
-@keyframes yd-fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
-.mantine-NavLink-root[data-active] {
-  box-shadow: inset 3px 0 0 var(--mantine-color-teal-6);
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .yd-notif-item {
   transition: background-color 140ms ease;
 }
 
-/* Эффекты наведения включаем только на устройствах с курсором.
-   На телефоне hover «залипает» после касания, из-за чего иконки
-   и карточки выглядят сломанными. */
+/* ==========================================================================
+   Clean Flat Hover States (No Jumping / No Clashing Colors)
+   ========================================================================== */
+
 @media (hover: hover) and (pointer: fine) {
   .mantine-Card-root:not(.stat-card):not(.yd-card-lift):hover {
-    box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.28);
-    border-color: color-mix(in srgb, var(--mantine-color-text) 18%, var(--mantine-color-default-border));
+    border-color: var(--yd-border-strong);
   }
 
   .stat-card:hover,
   .yd-card-lift:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--card-accent) 55%, var(--mantine-color-default-border));
-    box-shadow:
-      0 14px 32px -16px color-mix(in srgb, var(--card-accent) 42%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--card-accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--card-accent) 70%, var(--yd-border));
+    background-color: color-mix(in srgb, var(--card-accent) 4%, var(--yd-surface));
   }
 
-  .stat-card:hover::before,
-  .yd-card-lift:hover::before {
-    opacity: 1;
-  }
-
-  .stat-card:hover .mantine-ThemeIcon-root,
-  .yd-card-lift:hover .mantine-ThemeIcon-root {
-    transform: scale(1.06);
-  }
-
-  .mantine-Button-root[data-variant='filled']:not([data-disabled]):hover,
-  .mantine-Button-root[data-variant='gradient']:not([data-disabled]):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 22px -10px rgba(13, 148, 136, 0.5);
-    filter: brightness(1.04);
-  }
-
-  .mantine-Button-root[data-variant='light']:not([data-disabled]):hover,
-  .mantine-Button-root[data-variant='default']:not([data-disabled]):hover,
-  .mantine-Button-root[data-variant='outline']:not([data-disabled]):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.25);
-  }
-
-  .mantine-Button-root:not([data-disabled]):active {
-    transform: translateY(0) scale(0.985);
-    box-shadow: none;
-    filter: none;
-  }
-
-  .mantine-ActionIcon-root:hover {
-    transform: scale(1.07);
-  }
-
-  .mantine-ActionIcon-root:active {
-    transform: scale(0.94);
+  .yd-action-tile:hover {
+    border-color: color-mix(in srgb, var(--tile-accent) 65%, var(--yd-border));
+    background-color: color-mix(in srgb, var(--tile-accent) 7%, var(--yd-surface));
   }
 
   .mantine-NavLink-root:not([data-active]):hover {
-    background-color: color-mix(in srgb, var(--mantine-color-teal-6) 8%, transparent);
-  }
-
-  .mantine-NavLink-root:hover .mantine-NavLink-section[data-position='left'] {
-    transform: translateX(2px);
+    background-color: color-mix(in srgb, var(--yd-accent) 8%, transparent);
   }
 
   .yd-notif-item:hover {
@@ -237,97 +493,71 @@ h1, h2, h3 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body::after { animation: none; }
-  .mantine-AppShell-main > * { animation: none; }
-  .stat-card,
-  .mantine-Card-root,
-  .mantine-Button-root,
-  .mantine-ActionIcon-root,
-  .mantine-NavLink-root {
-    transition: none;
-  }
-  .mantine-Card-root:hover,
-  .stat-card:hover,
-  .mantine-Button-root:not([data-disabled]):hover,
-  .mantine-ActionIcon-root:hover,
-  .mantine-NavLink-root:hover {
-    transform: none;
-  }
-}
+/* ==========================================================================
+   Scrollbars & Responsive
+   ========================================================================== */
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--mantine-color-gray-4) transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--mantine-color-gray-4);
-  border-radius: 999px;
-  border: 3px solid transparent;
-  background-clip: content-box;
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
 }
 
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--mantine-color-gray-5);
-  background-clip: content-box;
+@media (max-width: 64em) {
+  .yd-advantages-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .yd-advantage-item {
+    border-bottom: 1px solid var(--yd-divider);
+  }
 }
 
-/* --- Мобильные устройства ---
-   На телефонах убираем тяжёлые эффекты: анимированный blur на весь экран,
-   backdrop-filter в шапке/подвале и анимации появления. Именно они вызывали
-   мерцание при открытии окон и уведомлений. */
 @media (max-width: 48em) {
-  body {
-    /* fixed-фон перерисовывается при каждом изменении адресной строки */
-    background-attachment: scroll;
+  .yd-advantages-grid {
+    grid-template-columns: 1fr;
   }
-
-  body::after {
-    inset: 0;
-    filter: blur(18px);
-    animation: none;
-    transform: none;
+  .yd-advantage-item {
+    border-right: none;
   }
-
-  .mantine-AppShell-header,
-  .mantine-AppShell-navbar,
-  .mantine-AppShell-footer {
-    background-color: var(--mantine-color-body) !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .yd-min-stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
   }
-
   .mantine-AppShell-main > * {
     animation: none;
   }
-
-  .mantine-Card-root {
-    transition: none;
-  }
-
-  /* Окна и выпадающие списки не должны вылезать за экран */
   .mantine-Modal-root {
     --modal-size: calc(100vw - 1.5rem) !important;
     --modal-x-offset: 0.75rem !important;
   }
-
   .mantine-Popover-dropdown,
   .mantine-Menu-dropdown {
     max-width: calc(100vw - 1rem);
   }
-
-  /* Длинные адреса, ФИО и email не растягивают страницу */
   .mantine-Card-root,
   .mantine-Paper-root {
     overflow-wrap: anywhere;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .mantine-AppShell-main > * {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Print
+   ========================================================================== */
 
 .print-only {
   display: none;
@@ -337,27 +567,21 @@ h1, h2, h3 {
   .no-print {
     display: none !important;
   }
-
   .print-only {
     display: block !important;
   }
-
   body {
     background: #fff;
   }
-
   .app-shell-header,
   .app-shell-navbar,
   .app-shell-footer {
     display: none !important;
   }
-
   .mantine-AppShell-main {
     padding: 0 !important;
   }
-
   .mantine-Card-root {
-    box-shadow: none !important;
     border: 1px solid #ddd !important;
     break-inside: avoid;
   }

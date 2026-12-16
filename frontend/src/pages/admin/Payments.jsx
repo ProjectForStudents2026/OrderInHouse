@@ -11,6 +11,7 @@ import { rub, curMonth, monthName, today, formatDate, treasuryState } from '../.
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
+import { DonutChartCard } from '../../components/Charts.jsx'
 
 export default function Payments() {
   const { toast, activeHouseId, activeHouse } = useApp()
@@ -75,6 +76,20 @@ export default function Payments() {
         <Stat label="Всего внесено" value={rub(total)} color="blue" />
         <Stat label={`Оплатили за ${monthName(m)}`} value={`${paidCount} / ${summary?.apartments_count || 0}`} hint="квартир" />
       </SimpleGrid>
+
+      {(summary?.apartments_count || 0) > 0 && (
+        <DonutChartCard
+          eyebrow={`СБОР ВЗНОСОВ · ${monthName(m).toUpperCase()}`}
+          title="Оплата взносов по квартирам"
+          items={[
+            { label: 'Оплатили взнос', value: paidCount, color: '#0d9488' },
+            { label: 'Ожидается оплата', value: Math.max(0, (summary?.apartments_count || 0) - paidCount), color: '#64748b' },
+          ]}
+          centerValue={`${Math.round((paidCount / Math.max(1, summary?.apartments_count || 1)) * 100)}%`}
+          centerLabel="собрано"
+          formatValue={v => `${v} кв.`}
+        />
+      )}
 
       <Card withBorder radius="md" padding="lg">
         <Text fw={700} mb={4}>Внесение платежа</Text>

@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Stack, Card, Group, Text, Title, Button, TextInput, ScrollArea, Paper,
-  Badge, Loader, Modal, Select, ActionIcon, UnstyledButton, Center
+  Badge, Loader, Modal, Select, ActionIcon, UnstyledButton, Center, Pagination
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import {
-  IconSend, IconLock, IconLockOpen, IconPlus, IconMessage2, IconArrowLeft, IconTrash
+  IconSend, IconLock, IconLockOpen, IconPlus, IconMessage2, IconArrowLeft, IconTrash, IconSearch
 } from '@tabler/icons-react'
 import { api } from '../../lib/api.js'
 import { useApp } from '../../context/AppContext.jsx'
 import { timeAgo } from '../../lib/utils.js'
+
+const DIALOGS_PER_PAGE = 8
 
 export default function Chats() {
   const { activeHouseId, toast } = useApp()
   const isMobile = useMediaQuery('(max-width: 48em)')
   const [threads, setThreads] = useState([])
   const [threadsLoading, setThreadsLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [selected, setSelected] = useState(null)
   const [chat, setChat] = useState(null)
   const [chatLoading, setChatLoading] = useState(false)
@@ -56,6 +60,8 @@ export default function Chats() {
   useEffect(() => {
     setSelected(null)
     setChat(null)
+    setPage(1)
+    setSearch('')
     loadThreads()
   }, [activeHouseId])
 
@@ -155,49 +161,111 @@ export default function Chats() {
     label: `кв. ${r.apartment_number || '—'} — ${r.fio}`
   }))
 
+  const query = search.trim().toLowerCase()
+  const filteredThreads = query
+    ? threads.filter(t =>
+        String(t.fio || '').toLowerCase().includes(query) ||
+        String(t.apartment_number || '').toLowerCase().includes(query)
+      )
+    : threads
+
+  const totalPages = Math.max(1, Math.ceil(filteredThreads.length / DIALOGS_PER_PAGE))
+  const safePage = Math.min(page, totalPages)
+  const visibleThreads = filteredThreads.slice(
+    (safePage - 1) * DIALOGS_PER_PAGE,
+    safePage * DIALOGS_PER_PAGE
+  )
+
   const list = (
-    <Card withBorder radius="md" padding="sm" style={isMobile ? undefined : { width: 320, flexShrink: 0 }}>
-      <Group justify="space-between" mb="sm" wrap="nowrap">
-        <Text fw={700}>Диалоги</Text>
-        <Button size="sm" variant="light" leftSection={<IconPlus size={16} />} onClick={openCompose}>
+    <Card
+      withBorder
+      radius="md"
+      padding="md"
+      style={isMobile ? { width: '100%', minWidth: 0 } : { width: 340, flexShrink: 0, minWidth: 0 }}
+    >
+      <Group justify="space-between" mb="sm" wrap="nowrap" gap="xs">
+        <Group gap={6} wrap="nowrap">
+          <Text fw={700}>Диалоги</Text>
+          {threads.length > 0 && (
+            <Badge size="xs" variant="light" color="gray">{threads.length}</Badge>
+          )}
+        </Group>
+        <Button size="xs" variant="light" leftSection={<IconPlus size={15} />} onClick={openCompose}>
           Написать
         </Button>
       </Group>
+
+      {threads.length > 4 && (
+        <TextInput
+          size="xs"
+          mb="sm"
+          placeholder="Поиск по ФИО или квартире…"
+          leftSection={<IconSearch size={14} />}
+          value={search}
+          onChange={e => { setSearch(e.currentTarget.value); setPage(1) }}
+        />
+      )}
+
       {threadsLoading ? (
         <Group justify="center" py="xl"><Loader size="sm" /></Group>
-      ) : threads.length === 0 ? (
-        <Text size="sm" c="dimmed" ta="center" py="lg">Диалогов пока нет</Text>
+      ) : filteredThreads.length === 0 ? (
+        <Text size="sm" c="dimmed" ta="center" py="lg">
+          {query ? 'Ничего не найдено' : 'Диалогов пока нет'}
+        </Text>
       ) : (
-        <ScrollArea.Autosize mah={520} type="auto">
-          <Stack gap="xs" pr="xs">
-            {threads.map(t => (
-              <UnstyledButton key={t.thread_id} onClick={() => setSelected(t.thread_id)} style={{ width: '100%' }}>
-                <Paper
-                  withBorder
-                  radius="md"
-                  p="sm"
-                  bg={selected === t.thread_id ? 'var(--mantine-color-teal-light)' : undefined}
-                >
-                  <Group justify="space-between" wrap="nowrap" gap="xs">
-                    <Text fw={600} size="sm" truncate>кв. {t.apartment_number || '—'} · {t.fio}</Text>
-                    {t.unread > 0 && <Badge size="sm" circle color="red">{t.unread}</Badge>}
-                  </Group>
-                  <Text size="xs" c="dimmed" lineClamp={1} mt={2}>{t.last_message || '—'}</Text>
-                  <Group justify="space-between" mt={4}>
-                    <Text size="xs" c="dimmed">{timeAgo(t.last_at)}</Text>
-                    {t.status === 'closed' && <Badge size="xs" color="gray" variant="light">Закрыт</Badge>}
-                  </Group>
-                </Paper>
-              </UnstyledButton>
-            ))}
-          </Stack>
-        </ScrollArea.Autosize>
+        <Stack gap="xs">
+          {visibleThreads.map(t => (
+            <UnstyledButton
+              key={t.thread_id}
+              onClick={() => setSelected(t.thread_id)}
+              style={{ width: '100%', display: 'block', minWidth: 0 }}
+            >
+              <Paper
+                withBorder
+                radius="sm"
+                p="sm"
+                bg={selected === t.thread_id ? 'var(--mantine-color-teal-light)' : undefined}
+                style={{ overflow: 'hidden' }}
+              >
+                <Group justify="space-between" wrap="nowrap" gap="xs" style={{ minWidth: 0 }}>
+                  <Text fw={600} size="sm" truncate style={{ flex: 1, minWidth: 0 }}>
+                    кв. {t.apartment_number || '—'} · {t.fio}
+                  </Text>
+                  {t.unread > 0 && <Badge size="sm" circle color="red" style={{ flexShrink: 0 }}>{t.unread}</Badge>}
+                </Group>
+                <Text size="xs" c="dimmed" truncate mt={3} style={{ overflowWrap: 'anywhere' }}>
+                  {t.last_message || '—'}
+                </Text>
+                <Group justify="space-between" mt={6} wrap="nowrap">
+                  <Text size="xs" c="dimmed">{timeAgo(t.last_at)}</Text>
+                  {t.status === 'closed' && <Badge size="xs" color="gray" variant="light">Закрыт</Badge>}
+                </Group>
+              </Paper>
+            </UnstyledButton>
+          ))}
+
+          {totalPages > 1 && (
+            <Group justify="center" pt="xs">
+              <Pagination
+                size="sm"
+                total={totalPages}
+                value={safePage}
+                onChange={setPage}
+              />
+            </Group>
+          )}
+        </Stack>
       )}
     </Card>
   )
 
   const detail = (
-    <Card withBorder radius="md" padding={{ base: 'sm', sm: 'lg' }} style={isMobile ? undefined : { flex: 1, minWidth: 0 }}>
+    <Card
+      withBorder
+      radius="md"
+      padding={{ base: 'sm', sm: 'lg' }}
+      style={isMobile ? { width: '100%', minWidth: 0 } : { flex: 1, minWidth: 0 }}
+    >
       {!chat ? (
         <Center py="xl">
           <Stack align="center" gap="xs">
@@ -209,7 +277,7 @@ export default function Chats() {
         <Group justify="center" py="xl"><Loader /></Group>
       ) : (
         <>
-          <Paper radius="lg" p="sm" mb="md" withBorder bg="var(--mantine-color-default-hover)">
+          <Paper radius="sm" p="sm" mb="md" withBorder bg="var(--mantine-color-default-hover)">
             <Group justify="space-between" wrap="wrap" gap="sm">
               <Group gap="xs" wrap="nowrap" style={{ minWidth: 0, flex: isMobile ? 1 : undefined }}>
                 {isMobile && (
@@ -233,16 +301,14 @@ export default function Chats() {
               <Group
                 gap="xs"
                 wrap="wrap"
-                direction={isMobile ? 'column' : 'row'}
-                align={isMobile ? 'stretch' : 'center'}
                 style={isMobile ? { width: '100%' } : undefined}
               >
                 {chat.status === 'closed' ? (
                   <Button
-                    size="sm"
+                    size="xs"
                     variant="light"
                     color="teal"
-                    leftSection={<IconLockOpen size={16} />}
+                    leftSection={<IconLockOpen size={15} />}
                     loading={busy}
                     onClick={() => toggle('reopen', 'Чат открыт')}
                   >
@@ -250,10 +316,10 @@ export default function Chats() {
                   </Button>
                 ) : (
                   <Button
-                    size="sm"
+                    size="xs"
                     variant="light"
                     color="gray"
-                    leftSection={<IconLock size={16} />}
+                    leftSection={<IconLock size={15} />}
                     loading={busy}
                     onClick={() => toggle('close', 'Чат закрыт')}
                   >
@@ -261,10 +327,10 @@ export default function Chats() {
                   </Button>
                 )}
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="light"
                   color="red"
-                  leftSection={<IconTrash size={16} />}
+                  leftSection={<IconTrash size={15} />}
                   onClick={() => setConfirmDelete(true)}
                 >
                   Удалить историю
@@ -273,16 +339,17 @@ export default function Chats() {
             </Group>
           </Paper>
 
-          <ScrollArea.Autosize mah={380} viewportRef={viewport} type="auto">
-            <Stack gap="sm" pr="md">
+          <ScrollArea.Autosize mah={420} viewportRef={viewport} type="auto">
+            <Stack gap="sm" pr="sm">
               {chat.messages.map(m => (
                 <Group key={m.id} justify={m.sender === 'admin' ? 'flex-end' : 'flex-start'} wrap="nowrap">
                   <Paper
-                    radius="md"
+                    radius="sm"
                     p="sm"
                     maw="80%"
-                    bg={m.sender === 'admin' ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-default-hover)'}
+                    bg={m.sender === 'admin' ? 'var(--mantine-color-teal-7)' : 'var(--mantine-color-default-hover)'}
                     c={m.sender === 'admin' ? 'white' : undefined}
+                    style={{ overflowWrap: 'anywhere' }}
                   >
                     <Text size="xs" c={m.sender === 'admin' ? 'teal.1' : 'dimmed'} mb={2}>
                       {m.sender_name || (m.sender === 'admin' ? 'УК' : 'Жилец')} · {timeAgo(m.created_at)}
@@ -301,7 +368,7 @@ export default function Chats() {
                 onChange={e => setText(e.currentTarget.value)}
                 placeholder="Сообщение жильцу…"
                 disabled={sending}
-                style={{ flex: 1 }}
+                style={{ flex: 1, minWidth: 0 }}
                 aria-label="Сообщение жильцу"
               />
               <Button type="submit" leftSection={<IconSend size={16} />} loading={sending}>Отправить</Button>
@@ -316,9 +383,14 @@ export default function Chats() {
     <Stack gap="lg">
       <Title order={2}>Чат</Title>
 
-      <Group align="flex-start" gap="md" wrap="nowrap" style={{ alignItems: 'stretch' }}>
-        {isMobile ? (selected ? detail : list) : <>{list}{detail}</>}
-      </Group>
+      {isMobile ? (
+        selected ? detail : list
+      ) : (
+        <Group align="flex-start" gap="md" wrap="nowrap" style={{ alignItems: 'stretch', width: '100%' }}>
+          {list}
+          {detail}
+        </Group>
+      )}
 
       <Modal opened={composeOpen} onClose={() => setComposeOpen(false)} title="Написать жильцу" centered>
         <Stack gap="md">

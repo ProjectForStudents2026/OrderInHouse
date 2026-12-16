@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anchor } from '@mantine/core'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anchor, ThemeIcon, Group } from '@mantine/core'
+import { IconAlertTriangle, IconUser, IconKey, IconLock } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
@@ -39,8 +39,12 @@ export default function Login() {
 
   return (
     <PublicLayout size="xs">
-      <Card withBorder radius="lg" padding="lg">
-        <Stack gap="xs" mb="md">
+      <Card withBorder radius="md" padding="xl">
+        <Stack gap="xs" mb="lg" align="center" ta="center">
+          <ThemeIcon size={48} radius="sm" variant="light" color="teal">
+            <IconUser size={24} stroke={1.8} />
+          </ThemeIcon>
+          <div className="yd-eyebrow">ЛИЧНЫЙ КАБИНЕТ</div>
           <Title order={3}>Вход для жильца</Title>
           <Text size="sm" c="dimmed">Укажите логин и пароль, выданные при регистрации</Text>
         </Stack>
@@ -52,6 +56,7 @@ export default function Login() {
               value={login}
               onChange={e => setLogin(e.currentTarget.value)}
               placeholder="ivan"
+              leftSection={<IconUser size={16} />}
               withAsterisk
               aria-label="Логин"
             />
@@ -61,6 +66,7 @@ export default function Login() {
               value={password}
               onChange={e => setPassword(e.currentTarget.value)}
               placeholder="••••••"
+              leftSection={<IconLock size={16} />}
               withAsterisk
               aria-label="Пароль"
             />
@@ -70,6 +76,7 @@ export default function Login() {
               value={secretKey}
               onChange={e => setSecretKey(e.currentTarget.value)}
               placeholder="Ключ доступа"
+              leftSection={<IconKey size={16} />}
               withAsterisk
               aria-label="Ключ доступа к системе"
             />
@@ -80,16 +87,29 @@ export default function Login() {
               </Alert>
             )}
 
-            <Button type="submit" fullWidth loading={loading}>Войти</Button>
+            <Button
+              type="submit"
+              fullWidth
+              size="md"
+              color="teal"
+              loading={loading}
+            >
+              Войти
+            </Button>
           </Stack>
         </form>
 
-        <Text size="sm" c="dimmed" ta="center" mt="md">
-          Ещё не зарегистрированы?{' '}
-          <Anchor component="button" type="button" onClick={() => setView('register')}>
-            Зарегистрироваться
+        <Stack gap={6} align="center" mt="md">
+          <Anchor component="button" type="button" size="sm" onClick={() => setView('forgotPassword')}>
+            Забыли пароль?
           </Anchor>
-        </Text>
+          <Text size="sm" c="dimmed" ta="center">
+            Ещё не зарегистрированы?{' '}
+            <Anchor component="button" type="button" onClick={() => setView('register')}>
+              Зарегистрироваться
+            </Anchor>
+          </Text>
+        </Stack>
       </Card>
     </PublicLayout>
   )

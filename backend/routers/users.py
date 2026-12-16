@@ -1,11 +1,31 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
-from database.models import User
+from database.models import EmailCode, User
 from utils.files import delete_photo, save_photo
-from utils.schemas import PasswordChange, ProfileUpdate, UserResponse
+from utils.mailer import (
+    generate_code,
+    hash_code,
+    is_valid_email,
+    normalize_email,
+    send_verification_email,
+    verify_code_hash,
+)
+from utils.schemas import (
+    EmailBindConfirm,
+    EmailBindRequest,
+    PasswordChange,
+    ProfileUpdate,
+    UserResponse,
+)
 from utils.security import get_current_user, hash_password, verify_password
+
+CODE_TTL_MINUTES = 15
+MAX_CODE_ATTEMPTS = 5
 
 router = APIRouter(tags=["Пользователи"])
 
@@ -52,6 +72,8 @@ async def update_me(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Укажите электронную почту"
         )
+    if (current_user.email or "").strip().lower() != email.lower():
+        current_user.email_verified = False
     current_user.email = email
     if current_user.role == "admin":
         for field in ("entrance", "apartment_number", "floor"):
@@ -83,6 +105,135 @@ async def change_password(
     current_user.hashed_password = hash_password(payload.new_password)
     await db.commit()
     return {"detail": "Пароль изменён"}
+
+
+@router.post(
+    "/me/email/request",
+    summary="Отправить код для привязки электронной почты",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "Некорректный адрес электронной почты"},
+        status.HTTP_409_CONFLICT: {"description": "Почта уже привязана к другому аккаунту"},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Почтовый сервер недоступен"},
+    },
+)
+async def request_email_bind(
+    payload: EmailBindRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    if not is_valid_email(payload.email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Укажите корректный адрес электронной почты",
+        )
+    target = normalize_email(payload.email)
+    existing = await db.execute(
+        select(User.id).where(
+            User.id != current_user.id,
+            func.lower(User.email) == target,
+            User.email_verified.is_(True),
+        )
+    )
+    if existing.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Эта электронная почта уже привязана к другому аккаунту",
+        )
+
+    code = generate_code()
+    try:
+        await send_verification_email(target, code, CODE_TTL_MINUTES)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Не удалось отправить письмо через почтовый сервер: {exc}",
+        ) from exc
+
+    await db.execute(
+        update(EmailCode)
+        .where(
+            EmailCode.user_id == current_user.id,
+            EmailCode.purpose == "verify_email",
+            EmailCode.used.is_(False),
+        )
+        .values(used=True)
+    )
+    db.add(
+        EmailCode(
+            user_id=current_user.id,
+            purpose="verify_email",
+            target_email=target,
+            code_hash=hash_code(code),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=CODE_TTL_MINUTES),
+        )
+    )
+    await db.commit()
+    return {
+        "detail": f"Код подтверждения отправлен на {target}",
+        "expires_in_minutes": CODE_TTL_MINUTES,
+    }
+
+
+@router.post(
+    "/me/email/confirm",
+    response_model=UserResponse,
+    summary="Подтвердить привязку электронной почты по коду из письма",
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"description": "Неверный или просроченный код подтверждения"},
+    },
+)
+async def confirm_email_bind(
+    payload: EmailBindConfirm,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    target = normalize_email(payload.email)
+    result = await db.execute(
+        select(EmailCode)
+        .where(
+            EmailCode.user_id == current_user.id,
+            EmailCode.purpose == "verify_email",
+            EmailCode.target_email == target,
+            EmailCode.used.is_(False),
+        )
+        .order_by(EmailCode.id.desc())
+        .limit(1)
+    )
+    record = result.scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Код подтверждения не найден. Запросите новый код.",
+        )
+    expires_at = (
+        record.expires_at
+        if record.expires_at.tzinfo is not None
+        else record.expires_at.replace(tzinfo=timezone.utc)
+    )
+    if expires_at < now:
+        record.used = True
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Срок действия кода истёк. Запросите новый код.",
+        )
+    if not verify_code_hash(payload.code, record.code_hash):
+        record.attempts += 1
+        if record.attempts >= MAX_CODE_ATTEMPTS:
+            record.used = True
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неверный код подтверждения",
+        )
+
+    record.used = True
+    current_user.email = target
+    current_user.email_verified = True
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
 
 
 @router.post(

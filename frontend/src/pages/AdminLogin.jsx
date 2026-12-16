@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert } from '@mantine/core'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anchor, ThemeIcon } from '@mantine/core'
+import { IconAlertTriangle, IconBuildingSkyscraper, IconUser, IconLock, IconKey } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
@@ -38,10 +38,14 @@ export default function AdminLogin() {
 
   return (
     <PublicLayout size="xs">
-      <Card withBorder radius="lg" padding="lg">
-        <Stack gap="xs" mb="md">
-          <Title order={3}>Вход для Управляющей Компании</Title>
-          <Text size="sm" c="dimmed">Авторизация по логину и паролю</Text>
+      <Card withBorder radius="md" padding="xl">
+        <Stack gap="xs" mb="lg" align="center" ta="center">
+          <ThemeIcon size={48} radius="sm" variant="light" color="violet">
+            <IconBuildingSkyscraper size={24} stroke={1.8} />
+          </ThemeIcon>
+          <div className="yd-eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div>
+          <Title order={3}>Вход для УК</Title>
+          <Text size="sm" c="dimmed">Авторизация в панели управления домом</Text>
         </Stack>
 
         <form onSubmit={handleSubmit}>
@@ -51,6 +55,7 @@ export default function AdminLogin() {
               value={login}
               onChange={e => setLogin(e.currentTarget.value)}
               placeholder="admin"
+              leftSection={<IconUser size={16} />}
               withAsterisk
               aria-label="Логин"
             />
@@ -59,6 +64,7 @@ export default function AdminLogin() {
               value={password}
               onChange={e => setPassword(e.currentTarget.value)}
               placeholder="••••••"
+              leftSection={<IconLock size={16} />}
               withAsterisk
               aria-label="Пароль"
             />
@@ -68,6 +74,7 @@ export default function AdminLogin() {
               value={secretKey}
               onChange={e => setSecretKey(e.currentTarget.value)}
               placeholder="Ключ доступа"
+              leftSection={<IconKey size={16} />}
               withAsterisk
               aria-label="Ключ доступа к системе"
             />
@@ -78,11 +85,23 @@ export default function AdminLogin() {
               </Alert>
             )}
 
-            <Button type="submit" fullWidth color="grape" loading={loading}>
+            <Button
+              type="submit"
+              fullWidth
+              size="md"
+              color="violet"
+              loading={loading}
+            >
               Войти в панель управления
             </Button>
           </Stack>
         </form>
+
+        <Text size="sm" ta="center" mt="md">
+          <Anchor component="button" type="button" size="sm" onClick={() => setView('forgotPassword')}>
+            Забыли пароль?
+          </Anchor>
+        </Text>
       </Card>
     </PublicLayout>
   )

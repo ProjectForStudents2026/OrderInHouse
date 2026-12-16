@@ -1,5 +1,8 @@
 import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon, Anchor, SimpleGrid } from '@mantine/core'
-import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight, IconPhone, IconMail } from '@tabler/icons-react'
+import {
+  IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone,
+  IconArrowRight, IconPhone, IconMail, IconChevronRight, IconCircleCheck
+} from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
@@ -17,30 +20,77 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
 
   return (
     <Stack gap="lg">
-      <Card radius="lg" padding="lg" className="hero-card" withBorder>
-        <Group justify="space-between" wrap="wrap" gap="md">
-          <Stack gap={4}>
-            <Text fw={800} fz={26} lh={1.1} style={{ letterSpacing: '-0.02em' }}>
+      <Card radius="md" padding="xl" className="hero-card" withBorder>
+        <Group justify="space-between" wrap="wrap" gap="md" align="center">
+          <Stack gap={6}>
+            <div className="yd-eyebrow">ЛИЧНЫЙ КАБИНЕТ ЖИЛЬЦА</div>
+            <Text fw={700} fz={{ base: 24, sm: 28 }} lh={1.1} className="yd-display">
               Здравствуйте, {user.fio}
             </Text>
             <Text size="sm" c="dimmed">
               Квартира {user.apartment} · {user.houseAddress}
             </Text>
           </Stack>
-          <ThemeIcon size={54} radius="xl" variant="light" color="teal">
-            <IconTool size={28} />
-          </ThemeIcon>
+          {finance && (
+            <Badge
+              size="lg"
+              radius="xl"
+              variant="light"
+              color={due > 0 ? 'orange' : 'teal'}
+              leftSection={due > 0 ? <IconCreditCard size={15} /> : <IconCircleCheck size={15} />}
+              style={{ cursor: 'pointer' }}
+              onClick={onGoPayments}
+            >
+              {due > 0 ? `К оплате ${rub(due)}` : 'Взнос оплачен'}
+            </Badge>
+          )}
         </Group>
       </Card>
 
       {user.status === 'pending' && (
-        <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
+        <Alert color="yellow" variant="light" radius="lg" icon={<IconAlertTriangle size={18} />}>
           Ваша регистрация ещё не подтверждена управляющей компанией.
         </Alert>
       )}
 
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+        <button
+          type="button"
+          className="yd-action-tile"
+          style={{ '--tile-accent': 'var(--mantine-color-red-5)', padding: '16px 18px' }}
+          onClick={onGoRequests}
+        >
+          <ThemeIcon variant="light" color="red" size={44} radius="md">
+            <IconTool size={22} stroke={1.8} />
+          </ThemeIcon>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Text fw={700} size="md" lh={1.25}>Вызвать мастера</Text>
+            <Text size="xs" c="dimmed">Аварийная или плановая заявка</Text>
+          </div>
+          <IconChevronRight size={18} style={{ opacity: 0.45 }} />
+        </button>
+
+        <button
+          type="button"
+          className="yd-action-tile"
+          style={{ '--tile-accent': 'var(--mantine-color-teal-5)', padding: '16px 18px' }}
+          onClick={onGoPayments}
+        >
+          <ThemeIcon variant="light" color="teal" size={44} radius="md">
+            <IconCreditCard size={22} stroke={1.8} />
+          </ThemeIcon>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Text fw={700} size="md" lh={1.25}>
+              {due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}
+            </Text>
+            <Text size="xs" c="dimmed">Квитанция, услуги и баланс дома</Text>
+          </div>
+          <IconChevronRight size={18} style={{ opacity: 0.45 }} />
+        </button>
+      </SimpleGrid>
+
       {hasContact && (
-        <Card withBorder radius="lg" padding="md">
+        <Card withBorder radius="md" padding="md">
           <Group justify="space-between" wrap="wrap" gap="sm">
             <Stack gap={2}>
               <Text fw={700}>Для связи с УК</Text>
@@ -50,13 +100,13 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
             </Stack>
             <Group gap="md" wrap="wrap">
               {contact.phone && (
-                <Anchor href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`} size="sm">
-                  <Group gap={6} wrap="nowrap"><IconPhone size={16} /> {contact.phone}</Group>
+                <Anchor href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`} size="sm" fw={600}>
+                  <Group gap={6} wrap="nowrap"><IconPhone size={15} /> {contact.phone}</Group>
                 </Anchor>
               )}
               {contact.email && (
-                <Anchor href={`mailto:${contact.email}`} size="sm">
-                  <Group gap={6} wrap="nowrap"><IconMail size={16} /> {contact.email}</Group>
+                <Anchor href={`mailto:${contact.email}`} size="sm" fw={600}>
+                  <Group gap={6} wrap="nowrap"><IconMail size={15} /> {contact.email}</Group>
                 </Anchor>
               )}
             </Group>
@@ -64,32 +114,12 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         </Card>
       )}
 
-      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
-        <Button
-          color="red"
-          size="md"
-          leftSection={<IconTool size={20} />}
-          onClick={onGoRequests}
-          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-        >
-          Вызвать мастера
-        </Button>
-        <Button
-          size="md"
-          variant={due > 0 ? 'gradient' : 'light'}
-          gradient={{ from: 'teal', to: 'cyan', deg: 135 }}
-          leftSection={<IconCreditCard size={20} />}
-          onClick={onGoPayments}
-          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
-        >
-          {due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}
-        </Button>
-      </SimpleGrid>
-
-      <Card withBorder radius="lg" padding="lg">
+      <Card withBorder radius="md" padding="lg">
         <Group justify="space-between" mb="md">
           <Group gap="xs">
-            <ThemeIcon variant="light" color="grape" radius="md" size={30}><IconSpeakerphone size={18} /></ThemeIcon>
+            <ThemeIcon variant="light" color="violet" radius="md" size={32}>
+              <IconSpeakerphone size={18} />
+            </ThemeIcon>
             <Text fw={700}>Объявления</Text>
           </Group>
           <Button
@@ -108,12 +138,12 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
         ) : (
           <Stack gap="sm">
             {news.map(a => (
-              <Card key={a.id} withBorder radius="md" padding="md">
+              <Card key={a.id} withBorder radius="lg" padding="md">
                 <Group gap="xs" mb={4}>
                   <Badge size="xs" variant="light" color="teal">Новость</Badge>
-                  <Text fw={600}>{a.title}</Text>
+                  <Text fw={700} size="sm">{a.title}</Text>
                 </Group>
-                <Text size="sm">{a.body}</Text>
+                <Text size="sm" c="dimmed" lh={1.55}>{a.body}</Text>
               </Card>
             ))}
           </Stack>

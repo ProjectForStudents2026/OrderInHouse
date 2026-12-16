@@ -1,4 +1,5 @@
 import io
+import math
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -226,6 +227,214 @@ class _ProgressBar(Flowable):
         c.setFont("AppBold", 8.5)
         c.setFillColor(colors.HexColor(BRAND_TEAL))
         c.drawRightString(self.width, y - 0.5, label)
+        c.restoreState()
+
+
+CHART_PALETTE = [
+    "#0d9488",
+    "#7c3aed",
+    "#2563eb",
+    "#14b8a6",
+    "#f59e0b",
+    "#ec4899",
+    "#6366f1",
+]
+
+
+def _draw_donut(canvas, cx, cy, outer_r, inner_r, segments, center_top="", center_bot=""):
+    total = sum(v for _, v in segments if v > 0)
+    if total <= 0:
+        canvas.setFillColor(colors.HexColor("#e2e8f0"))
+        canvas.circle(cx, cy, outer_r, stroke=0, fill=1)
+        canvas.setFillColor(colors.white)
+        canvas.circle(cx, cy, inner_r, stroke=0, fill=1)
+        return
+
+    start_deg = 90.0
+    for idx, (_, val) in enumerate(segments):
+        if val <= 0:
+            continue
+        sweep = 360.0 * (val / total)
+        end_deg = start_deg - sweep
+        color_hex = CHART_PALETTE[idx % len(CHART_PALETTE)]
+        canvas.setFillColor(colors.HexColor(color_hex))
+
+        steps = max(12, int(abs(sweep) / 4))
+        p = canvas.beginPath()
+        for s in range(steps + 1):
+            ang = math.radians(start_deg - sweep * (s / steps))
+            x = cx + outer_r * math.cos(ang)
+            y = cy + outer_r * math.sin(ang)
+            if s == 0:
+                p.moveTo(x, y)
+            else:
+                p.lineTo(x, y)
+        for s in range(steps, -1, -1):
+            ang = math.radians(start_deg - sweep * (s / steps))
+            x = cx + inner_r * math.cos(ang)
+            y = cy + inner_r * math.sin(ang)
+            p.lineTo(x, y)
+        p.close()
+        canvas.drawPath(p, stroke=0, fill=1)
+
+        # Crisp white separator between slices
+        if len(segments) > 1:
+            ang = math.radians(start_deg)
+            canvas.setStrokeColor(colors.white)
+            canvas.setLineWidth(1.2)
+            canvas.line(
+                cx + inner_r * math.cos(ang),
+                cy + inner_r * math.sin(ang),
+                cx + outer_r * math.cos(ang),
+                cy + outer_r * math.sin(ang),
+            )
+        start_deg = end_deg
+
+    if center_top:
+        canvas.setFont("AppBold", 8.8)
+        canvas.setFillColor(colors.HexColor(INK))
+        canvas.drawCentredString(cx, cy + 1.5, center_top)
+    if center_bot:
+        canvas.setFont("AppFont", 6.8)
+        canvas.setFillColor(colors.HexColor(MUTED))
+        canvas.drawCentredString(cx, cy - 8.5, center_bot)
+
+
+class _AnalyticsRow(Flowable):
+    """Side-by-side vector Donut Chart (left) + Horizontal Bar Chart (right)."""
+
+    def __init__(self, donut_title, donut_segments, donut_center, bars_title, bars, width):
+        super().__init__()
+        self.donut_title = donut_title
+        self.donut_segments = [(n, v) for n, v in donut_segments if v > 0]
+        self.donut_center = donut_center
+        self.bars_title = bars_title
+        self.bars = bars
+        self.width = width
+        self.height = 148
+
+    def draw(self):
+        c = self.canv
+        c.saveState()
+        gap = 10
+        card_w = (self.width - gap) / 2
+        card_h = self.height
+
+        # Left card: Donut Chart
+        c.setFillColor(colors.HexColor(SURFACE))
+        c.setStrokeColor(colors.HexColor(BORDER))
+        c.setLineWidth(0.75)
+        c.roundRect(0, 0, card_w, card_h, 7, stroke=1, fill=1)
+
+        c.setFont("AppBold", 7.6)
+        c.setFillColor(colors.HexColor(MUTED))
+        c.drawString(12, card_h - 17, self.donut_title.upper())
+
+        cx = 60
+        cy = (card_h - 22) / 2 + 2
+        _draw_donut(c, cx, cy, 44, 27, self.donut_segments, self.donut_center, "итого")
+
+        # Legend on right side of left card
+        total = sum(v for _, v in self.donut_segments) or 1
+        lx = 116
+        ly = card_h - 38
+        for idx, (name, val) in enumerate(self.donut_segments[:5]):
+            color_hex = CHART_PALETTE[idx % len(CHART_PALETTE)]
+            pct = round(val / total * 100)
+            c.setFillColor(colors.HexColor(color_hex))
+            c.roundRect(lx, ly - 1, 7, 7, 1.5, stroke=0, fill=1)
+            short = name if len(name) <= 18 else name[:17] + "…"
+            c.setFont("AppFont", 7.6)
+            c.setFillColor(colors.HexColor(BODY))
+            c.drawString(lx + 11, ly, short)
+            c.setFont("AppBold", 7.6)
+            c.setFillColor(colors.HexColor(INK))
+            c.drawRightString(card_w - 10, ly, f"{pct}%")
+            ly -= 19
+
+        # Right card: Horizontal Bar Chart
+        rx = card_w + gap
+        c.setFillColor(colors.HexColor(SURFACE))
+        c.setStrokeColor(colors.HexColor(BORDER))
+        c.setLineWidth(0.75)
+        c.roundRect(rx, 0, card_w, card_h, 7, stroke=1, fill=1)
+
+        c.setFont("AppBold", 7.6)
+        c.setFillColor(colors.HexColor(MUTED))
+        c.drawString(rx + 12, card_h - 17, self.bars_title.upper())
+
+        max_val = max((v for _, v, _ in self.bars), default=1) or 1
+        by = card_h - 37
+        bar_max_w = card_w - 24
+        for label, val, col in self.bars[:4]:
+            c.setFont("AppFont", 7.6)
+            c.setFillColor(colors.HexColor(BODY))
+            c.drawString(rx + 12, by, label)
+            c.setFont("AppBold", 7.6)
+            c.setFillColor(colors.HexColor(INK))
+            c.drawRightString(rx + card_w - 12, by, _money(val))
+
+            track_y = by - 9
+            c.setFillColor(colors.HexColor("#e4ecf3"))
+            c.roundRect(rx + 12, track_y, bar_max_w, 5.5, 2.75, stroke=0, fill=1)
+            if val > 0:
+                fw = max(6.0, bar_max_w * (val / max_val))
+                c.setFillColor(colors.HexColor(col))
+                c.roundRect(rx + 12, track_y, min(fw, bar_max_w), 5.5, 2.75, stroke=0, fill=1)
+            by -= 26
+
+        c.restoreState()
+
+
+class _ServicesVisualCard(Flowable):
+    """Single full-width visual card with Donut Chart + breakdown bars for receipts."""
+
+    def __init__(self, title, segments, total_label, width):
+        super().__init__()
+        self.title = title
+        self.segments = [(n, v) for n, v in segments if v > 0]
+        self.total_label = total_label
+        self.width = width
+        self.height = 132
+
+    def draw(self):
+        c = self.canv
+        c.saveState()
+        c.setFillColor(colors.HexColor(SURFACE))
+        c.setStrokeColor(colors.HexColor(BORDER))
+        c.setLineWidth(0.75)
+        c.roundRect(0, 0, self.width, self.height, 7, stroke=1, fill=1)
+
+        c.setFont("AppBold", 7.6)
+        c.setFillColor(colors.HexColor(MUTED))
+        c.drawString(14, self.height - 17, self.title.upper())
+
+        cx = 72
+        cy = (self.height - 20) / 2 + 2
+        _draw_donut(c, cx, cy, 42, 26, self.segments, self.total_label, "по дому")
+
+        total = sum(v for _, v in self.segments) or 1
+        lx = 138
+        bar_w = self.width - lx - 16
+        ly = self.height - 36
+        for idx, (name, val) in enumerate(self.segments[:4]):
+            col = CHART_PALETTE[idx % len(CHART_PALETTE)]
+            pct = round(val / total * 100)
+            c.setFillColor(colors.HexColor(col))
+            c.roundRect(lx, ly, 7, 7, 1.5, stroke=0, fill=1)
+            c.setFont("AppFont", 8)
+            c.setFillColor(colors.HexColor(BODY))
+            c.drawString(lx + 11, ly + 0.5, name)
+            c.setFont("AppBold", 8)
+            c.setFillColor(colors.HexColor(INK))
+            c.drawRightString(self.width - 16, ly + 0.5, f"{_money(val)} ({pct}%)")
+
+            c.setFillColor(colors.HexColor("#e4ecf3"))
+            c.roundRect(lx, ly - 8, bar_w, 4.5, 2.25, stroke=0, fill=1)
+            c.setFillColor(colors.HexColor(col))
+            c.roundRect(lx, ly - 8, max(5.0, bar_w * (val / total)), 4.5, 2.25, stroke=0, fill=1)
+            ly -= 23
+
         c.restoreState()
 
 
@@ -500,10 +709,21 @@ def build_finance_report(
     extra = sum(m for _, _, m in items)
     expenses = cost + extra
     fee = (income_total * margin_percent + 50) // 100
+    net_month = max(0, income_total - expenses - fee)
     unpaid = max(0, apartments_count - paid_apartments)
 
     services = [(name, _money(c), _money(m), _money(c + m)) for name, c, m in items]
     services.append(("Итого", _money(cost), _money(extra), _money(expenses)))
+
+    donut_segments = [(name, c + m) for name, c, m in items]
+    if fee > 0:
+        donut_segments.append(("Управление УК", fee))
+    balance_bars = [
+        ("Поступления за месяц", income_total, ACCENT_TEAL),
+        ("Расходы по услугам", expenses, ACCENT_VIOLET),
+        ("Плата за управление", fee, "#2563eb"),
+        ("Остаток месяца в баланс", net_month, BRAND_TEAL),
+    ]
 
     work_rows = [
         (
@@ -529,7 +749,14 @@ def build_finance_report(
                 ],
                 content_width,
             ),
-            Spacer(1, 2),
+            _AnalyticsRow(
+                "Структура затрат",
+                donut_segments,
+                _money(expenses + fee),
+                "Движение средств за месяц",
+                balance_bars,
+                content_width,
+            ),
             _section("Структура расходов по услугам (за месяц)"),
             _table(
                 ["Услуга", "Себестоимость", "Наценка подрядчика", "Итого"],
@@ -544,7 +771,6 @@ def build_finance_report(
                 False,
                 MUTED,
             ),
-            Spacer(1, 2),
             _section("Оплата взносов"),
             _text(
                 f"Оплачено {paid_apartments} из {apartments_count} квартир. Не оплачено квартир: {unpaid}.",
@@ -553,7 +779,6 @@ def build_finance_report(
                 BODY,
             ),
             _ProgressBar(paid_apartments, apartments_count, content_width),
-            Spacer(1, 2),
             _section("Планируемые и выполненные работы"),
             _table(
                 ["Работа", "Дата", "Стоимость", "Статус"],
@@ -562,7 +787,6 @@ def build_finance_report(
                 numeric=(2,),
                 status_col=3,
             ),
-            Spacer(1, 4),
             _Callout(
                 "Персональные данные жильцов не раскрываются: по требованиям конфиденциальности "
                 "приводится только обезличенная статистика оплаты.",
@@ -587,53 +811,69 @@ def build_receipt_pdf(
 ) -> bytes:
     _register_fonts()
     content_width = A4[0] - MARGIN_X * 2
+    services_total = sum(t for _, _, t in items)
+    blocks = [
+        _KpiCard(
+            [
+                ("Собственник", fio, False),
+                ("Адрес дома", house_address, False),
+                ("Квартира", f"№ {apartment_number}", True),
+            ],
+            content_width,
+            value_size=10.5,
+            weights=[36, 46, 18],
+        ),
+        _section("Услуги по дому"),
+        _table(
+            ["Услуга", "Периодичность", "Стоимость по дому"],
+            [(n, p, _money(t)) for n, p, t in items] or [("Нет услуг", "", "")],
+            [48, 25, 27],
+            numeric=(2,),
+        ),
+    ]
+    if items and services_total > 0:
+        blocks.append(
+            _ServicesVisualCard(
+                "Распределение расходов по услугам дома",
+                [(n, t) for n, _, t in items],
+                _money(services_total),
+                content_width,
+            )
+        )
+    blocks.extend([
+        _section("Расчёт по квартире"),
+        _table(
+            ["Начисление", "Сумма"],
+            [
+                ("Ежемесячный взнос", _money(monthly_fee)),
+                ("Оплачено за период", _money(paid_this_month)),
+                ("К доплате", _money(amount_due)),
+            ],
+            [70, 30],
+            numeric=(1,),
+            total=True,
+        ),
+        _ProgressBar(min(paid_this_month, monthly_fee), monthly_fee, content_width),
+        _KpiCard(
+            [
+                ("Баланс дома", _money(max(0, treasury)), BRAND_TEAL),
+                ("Расчётный период", period, False),
+                ("Статус оплаты", "Оплачено полностью" if amount_due == 0 else f"К доплате {_money(amount_due)}", amount_due == 0),
+            ],
+            content_width,
+            value_size=11,
+            weights=[32, 32, 36],
+        ),
+        _Callout(
+            "Квитанция сформирована автоматически в системе «Ясный Дом». Все поступления зачисляются "
+            "на единый баланс дома и расходуются прозрачно в соответствии со сметой услуг и планом работ.",
+            content_width,
+        ),
+    ])
     return _document(
         "Квитанция на оплату услуг",
         f"Расчётный период: {period} · сформирована {date.today():%d.%m.%Y}",
-        [
-            _KpiCard(
-                [
-                    ("Собственник", fio, False),
-                    ("Адрес дома", house_address, False),
-                    ("Квартира", f"№ {apartment_number}", True),
-                ],
-                content_width,
-                value_size=10.5,
-                weights=[36, 46, 18],
-            ),
-            Spacer(1, 2),
-            _section("Услуги по дому"),
-            _table(
-                ["Услуга", "Периодичность", "Стоимость по дому"],
-                [(n, p, _money(t)) for n, p, t in items] or [("Нет услуг", "", "")],
-                [48, 25, 27],
-                numeric=(2,),
-            ),
-            Spacer(1, 2),
-            _section("Расчёт по квартире"),
-            _table(
-                ["Начисление", "Сумма"],
-                [
-                    ("Ежемесячный взнос", _money(monthly_fee)),
-                    ("Оплачено за период", _money(paid_this_month)),
-                    ("К доплате", _money(amount_due)),
-                ],
-                [70, 30],
-                numeric=(1,),
-                total=True,
-            ),
-            Spacer(1, 4),
-            _KpiCard(
-                [
-                    ("Баланс дома", _money(max(0, treasury)), BRAND_TEAL),
-                    ("Расчётный период", period, False),
-                    ("Статус оплаты", "Оплачено полностью" if amount_due == 0 else f"К доплате {_money(amount_due)}", amount_due == 0),
-                ],
-                content_width,
-                value_size=11,
-                weights=[32, 32, 36],
-            ),
-        ],
+        blocks,
         badge="Квитанция",
         footer="Система «Ясный Дом» — финансовая прозрачность управления домом. Квитанция сформирована автоматически.",
     )
