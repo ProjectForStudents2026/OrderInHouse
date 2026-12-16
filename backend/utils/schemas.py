@@ -130,6 +130,7 @@ class ResidentStatusUpdate(BaseModel):
 
 
 class PersonalFinance(BaseModel):
+    paid_this_month: int = Field(0, description="Фактически оплачено квартирой за текущий месяц, ₽")
     fio: str = Field(..., description="ФИО жильца")
     house_address: str | None = Field(None, description="Адрес дома")
     apartment_number: str | None = Field(None, description="Номер квартиры")
@@ -334,4 +335,3 @@ class AdminChatResponse(BaseModel):
 class AdminChatCreate(BaseModel):
     user_id: int = Field(..., description="Идентификатор жильца, которому пишем")
     text: str = Field(..., min_length=1, max_length=2000, description="Текст сообщения")
-

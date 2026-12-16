@@ -9,6 +9,7 @@ from database.models import ChatMessage, ChatThread, House, Payment, Request, Us
 from routers.requests import build_request
 from utils.csv import csv_response
 from utils.files import photo_url
+from utils.finance import format_money, treasury
 from utils.notifications import notify, notify_house_residents
 from utils.report import build_table_pdf
 from utils.schemas import (
@@ -522,6 +523,7 @@ async def create_work(
     response_model=WorkResponse,
     summary="Обновить статус работы",
     responses={
+        status.HTTP_409_CONFLICT: {"description": "Недостаточно средств в казне дома"},
         status.HTTP_403_FORBIDDEN: {"description": "Недостаточно прав"},
         status.HTTP_404_NOT_FOUND: {"description": "Работа не найдена"},
     },
@@ -532,13 +534,27 @@ async def update_work(
     _: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ) -> Work:
-    result = await db.execute(select(Work).where(Work.id == work_id))
+    result = await db.execute(select(Work).where(Work.id == work_id).with_for_update())
     work = result.scalar_one_or_none()
     if work is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Работа не найдена")
     previous = work.status
-    work.status = payload.status
     if payload.status == "completed" and previous != "completed":
+        # Different works spend the same balance. Serialize debits per house.
+        await db.execute(select(House.id).where(House.id == work.house_id).with_for_update())
+        available = await treasury(db, work.house_id)
+        if work.cost > available:
+            if available < 0:
+                detail = (
+                    f"Казна дома в дефиците ({format_money(available)}): "
+                    f"списание работы ({format_money(work.cost)}) заблокировано до пополнения казны."
+                )
+            else:
+                detail = (
+                    f"Недостаточно средств в казне: доступно {format_money(available)}, "
+                    f"стоимость работы {format_money(work.cost)}."
+                )
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
         await notify_house_residents(
             db,
             work.house_id,
@@ -546,6 +562,7 @@ async def update_work(
             work.title,
             "work",
         )
+    work.status = payload.status
     await db.commit()
     await db.refresh(work)
     return work

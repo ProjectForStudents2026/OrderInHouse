@@ -1,11 +1,8 @@
+import { Stack, Card, Group, Text, Button, Alert, Loader, Badge, ThemeIcon, Anchor, SimpleGrid } from '@mantine/core'
 import { IconAlertTriangle, IconTool, IconCreditCard, IconSpeakerphone, IconArrowRight, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { rub } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
-
-function Spinner({ className = '' }) {
-  return <span className={`inline-block size-5 animate-spin rounded-full border-2 border-teal-2 border-t-teal-6 ${className}`} />
-}
 
 export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
   const { user } = useApp()
@@ -19,114 +16,109 @@ export default function Dashboard({ onGoRequests, onGoNews, onGoPayments }) {
   const hasContact = contact.phone || contact.email
 
   return (
-    <div className="space-y-5">
-      <section className="hero-card rounded-lg border border-border p-5 transition duration-200 ease-out hover:-translate-y-1 hover:border-teal-4 hover:shadow-[0_18px_40px_-22px_rgba(0,0,0,0.42)]">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-[26px] leading-[1.1] font-extrabold tracking-[-0.02em]">Здравствуйте, {user.fio}</h1>
-            <p className="text-sm text-dimmed">Квартира {user.apartment} · {user.houseAddress}</p>
-          </div>
-          <span className="flex size-[54px] shrink-0 items-center justify-center rounded-full bg-teal-light text-teal-6 transition-transform duration-150 hover:scale-105">
+    <Stack gap="lg">
+      <Card radius="lg" padding="lg" className="hero-card" withBorder>
+        <Group justify="space-between" wrap="wrap" gap="md">
+          <Stack gap={4}>
+            <Text fw={800} fz={26} lh={1.1} style={{ letterSpacing: '-0.02em' }}>
+              Здравствуйте, {user.fio}
+            </Text>
+            <Text size="sm" c="dimmed">
+              Квартира {user.apartment} · {user.houseAddress}
+            </Text>
+          </Stack>
+          <ThemeIcon size={54} radius="xl" variant="light" color="teal">
             <IconTool size={28} />
-          </span>
-        </div>
-      </section>
+          </ThemeIcon>
+        </Group>
+      </Card>
 
       {user.status === 'pending' && (
-        <div className="flex items-center gap-2 rounded-md border border-yellow-4 bg-yellow-light px-4 py-3 text-sm text-yellow-9">
-          <IconAlertTriangle size={18} className="shrink-0" />
-          <span>Ваша регистрация ещё не подтверждена управляющей компанией.</span>
-        </div>
+        <Alert color="yellow" variant="light" icon={<IconAlertTriangle size={18} />}>
+          Ваша регистрация ещё не подтверждена управляющей компанией.
+        </Alert>
       )}
 
       {hasContact && (
-        <section className="yd-card rounded-lg p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="font-bold">Для связи с УК</p>
-              <p className="text-xs text-dimmed">
+        <Card withBorder radius="lg" padding="md">
+          <Group justify="space-between" wrap="wrap" gap="sm">
+            <Stack gap={2}>
+              <Text fw={700}>Для связи с УК</Text>
+              <Text size="xs" c="dimmed">
                 Вопрос по почте или телефону{contact.fio ? ` · ${contact.fio}` : ''}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-4">
+              </Text>
+            </Stack>
+            <Group gap="md" wrap="wrap">
               {contact.phone && (
-                <a
-                  href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`}
-                  className="flex items-center gap-1.5 text-sm text-anchor transition-transform duration-150 hover:translate-x-0.5"
-                >
-                  <IconPhone size={16} /> {contact.phone}
-                </a>
+                <Anchor href={`tel:${String(contact.phone).replace(/[^\d+]/g, '')}`} size="sm">
+                  <Group gap={6} wrap="nowrap"><IconPhone size={16} /> {contact.phone}</Group>
+                </Anchor>
               )}
               {contact.email && (
-                <a
-                  href={`mailto:${contact.email}`}
-                  className="flex items-center gap-1.5 text-sm text-anchor transition-transform duration-150 hover:translate-x-0.5"
-                >
-                  <IconMail size={16} /> {contact.email}
-                </a>
+                <Anchor href={`mailto:${contact.email}`} size="sm">
+                  <Group gap={6} wrap="nowrap"><IconMail size={16} /> {contact.email}</Group>
+                </Anchor>
               )}
-            </div>
-          </div>
-        </section>
+            </Group>
+          </Group>
+        </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <button
-          type="button"
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+        <Button
+          color="red"
+          size="md"
+          leftSection={<IconTool size={20} />}
           onClick={onGoRequests}
-          className="flex min-h-[42px] items-center justify-center gap-2 rounded-md bg-red-6 px-4 py-2.5 text-center text-sm leading-snug font-semibold text-white transition duration-150 ease-out hover:-translate-y-0.5 hover:bg-red-7 hover:shadow-[0_10px_22px_-12px_rgba(0,0,0,0.55)] active:translate-y-0 active:shadow-none"
+          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
         >
-          <IconTool size={20} />
-          <span>Вызвать мастера</span>
-        </button>
-        <button
-          type="button"
+          Вызвать мастера
+        </Button>
+        <Button
+          size="md"
+          variant={due > 0 ? 'gradient' : 'light'}
+          gradient={{ from: 'teal', to: 'cyan', deg: 135 }}
+          leftSection={<IconCreditCard size={20} />}
           onClick={onGoPayments}
-          className={`flex min-h-[42px] items-center justify-center gap-2 rounded-md px-4 py-2.5 text-center text-sm leading-snug font-semibold transition duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-12px_rgba(0,0,0,0.55)] active:translate-y-0 active:shadow-none ${
-            due > 0
-              ? 'bg-linear-to-br from-teal-6 to-cyan-6 text-white hover:brightness-105'
-              : 'bg-teal-light text-teal-6 hover:bg-teal-light-hover'
-          }`}
+          styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
         >
-          <IconCreditCard size={20} />
-          <span>{due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}</span>
-        </button>
-      </div>
+          {due > 0 ? `Оплатить ${rub(due)}` : 'Оплата услуг'}
+        </Button>
+      </SimpleGrid>
 
-      <section className="yd-card rounded-lg p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex size-[30px] items-center justify-center rounded-md bg-grape-light text-grape-6 transition-transform duration-150 hover:scale-105">
-              <IconSpeakerphone size={18} />
-            </span>
-            <span className="font-bold">Объявления</span>
-          </div>
-          <button
-            type="button"
+      <Card withBorder radius="lg" padding="lg">
+        <Group justify="space-between" mb="md">
+          <Group gap="xs">
+            <ThemeIcon variant="light" color="grape" radius="md" size={30}><IconSpeakerphone size={18} /></ThemeIcon>
+            <Text fw={700}>Объявления</Text>
+          </Group>
+          <Button
+            size="compact-sm"
+            variant="subtle"
+            rightSection={<IconArrowRight size={15} />}
             onClick={onGoNews}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-teal-6 transition duration-150 hover:translate-x-0.5 hover:bg-teal-light"
           >
-            Все новости <IconArrowRight size={15} />
-          </button>
-        </div>
+            Все новости
+          </Button>
+        </Group>
         {loadingA ? (
-          <div className="flex justify-center py-4"><Spinner /></div>
+          <Group justify="center" py="md"><Loader size="sm" /></Group>
         ) : news.length === 0 ? (
-          <p className="text-sm text-dimmed">Пока нет объявлений</p>
+          <Text c="dimmed" size="sm">Пока нет объявлений</Text>
         ) : (
-          <div className="space-y-3">
+          <Stack gap="sm">
             {news.map(a => (
-              <article key={a.id} className="yd-card rounded-md p-4">
-                <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-teal-light px-1.5 py-0.5 text-[11px] font-semibold text-teal-6">Новость</span>
-                  <span className="font-semibold">{a.title}</span>
-                </div>
-                <p className="text-sm">{a.body}</p>
-              </article>
+              <Card key={a.id} withBorder radius="md" padding="md">
+                <Group gap="xs" mb={4}>
+                  <Badge size="xs" variant="light" color="teal">Новость</Badge>
+                  <Text fw={600}>{a.title}</Text>
+                </Group>
+                <Text size="sm">{a.body}</Text>
+              </Card>
             ))}
-          </div>
+          </Stack>
         )}
-      </section>
-    </div>
+      </Card>
+    </Stack>
   )
 }

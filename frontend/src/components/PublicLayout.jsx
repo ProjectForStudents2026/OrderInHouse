@@ -12,7 +12,7 @@ export default function PublicLayout({ children, size = 'md' }) {
 
   return (
     <Box mih="100vh">
-      <Box bg="var(--mantine-color-body)" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
+      <Box className="yd-public-header">
         <Container size="lg">
           <Group h={60} justify="space-between" wrap="nowrap">
             <Logo onClick={() => setView('landing')} />

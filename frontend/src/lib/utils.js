@@ -63,6 +63,35 @@ export function rub(n) {
   return new Intl.NumberFormat('ru-RU').format(Math.round(n || 0)) + ' ₽'
 }
 
+export function treasuryState(amount, defaultHint = 'деньги дома с учётом платежей и работ') {
+  const value = Math.round(amount || 0)
+  if (value < 0) {
+    return {
+      value,
+      isDeficit: true,
+      color: 'red',
+      badge: 'Дефицит',
+      hint: `дефицит ${rub(Math.abs(value))} — списания заблокированы до пополнения`,
+    }
+  }
+  if (value === 0) {
+    return {
+      value,
+      isDeficit: false,
+      color: 'gray',
+      badge: null,
+      hint: 'средства пока не накоплены',
+    }
+  }
+  return {
+    value,
+    isDeficit: false,
+    color: 'teal',
+    badge: null,
+    hint: defaultHint,
+  }
+}
+
 export const REQUEST_CATEGORIES = ['Сантехника', 'Электрика', 'Прочее']
 
 export const REQUEST_STATUS_LABELS = { sent: 'Отправлено', in_progress: 'В работе', done: 'Завершено' }

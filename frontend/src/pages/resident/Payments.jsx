@@ -8,7 +8,7 @@ import {
   IconCreditCard, IconListDetails, IconDownload
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { rub, formatDate, monthName, curMonth } from '../../lib/utils.js'
+import { rub, formatDate, monthName, curMonth, treasuryState } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
@@ -24,6 +24,7 @@ export default function Payments() {
 
   const due = finance?.amount_due || 0
   const monthlyFee = finance?.monthly_fee || 0
+  const treasuryInfo = treasuryState(finance?.treasury, 'общие средства дома')
   const serviceList = services || []
   const history = payments || []
 
@@ -73,10 +74,11 @@ export default function Payments() {
           />
           <Stat
             label="Казна дома"
-            value={rub(finance?.treasury || 0)}
-            color="teal"
+            value={rub(treasuryInfo.value)}
+            color={treasuryInfo.color}
+            badge={treasuryInfo.badge}
             icon={IconWallet}
-            hint="общие средства дома"
+            hint={treasuryInfo.hint}
           />
         </SimpleGrid>
       )}
@@ -84,12 +86,23 @@ export default function Payments() {
       <Card withBorder radius="lg" padding="lg" className="hero-card">
         <Group justify="space-between" wrap="wrap" gap="md">
           <Stack gap={4}>
-            <Text fw={700} size="lg">Внести оплату за услуги</Text>
-            <Text size="sm" c="dimmed">
-              {due > 0
-                ? `К оплате: ${rub(due)} — оплата зачисляется на счёт дома`
-                : 'Все услуги за текущий месяц оплачены'}
-            </Text>
+            <Text fw={700} size="lg">Квитанция за {monthName(curMonth())}</Text>
+            {finance && !loadingF && !errorF && (
+              <Table withTableBorder verticalSpacing="xs" aria-label="Расчёт по квартире">
+                <Table.Tbody>
+                  {[
+                    ['Начислено', monthlyFee],
+                    ['Оплачено за период', finance.paid_this_month],
+                    ['К доплате', due]
+                  ].map(([label, amount]) => (
+                    <Table.Tr key={label}>
+                      <Table.Th scope="row">{label}</Table.Th>
+                      <Table.Td ta="right">{rub(amount)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            )}
           </Stack>
           <Group gap="sm" wrap="wrap">
             <Button
@@ -120,7 +133,7 @@ export default function Payments() {
       <Card withBorder radius="lg" padding="lg">
         <Group gap="xs" mb="md">
           <ThemeIcon variant="light" color="grape" radius="md" size={30}><IconListDetails size={18} /></ThemeIcon>
-          <Text fw={700}>Из чего состоит взнос</Text>
+          <Text fw={700}>Услуги по дому</Text>
         </Group>
         {loadingS ? (
           <Group justify="center" py="md"><Loader size="sm" /></Group>
@@ -133,7 +146,7 @@ export default function Payments() {
                 <Table.Tr>
                   <Table.Th>Услуга</Table.Th>
                   <Table.Th>Период</Table.Th>
-                  <Table.Th ta="right">Стоимость</Table.Th>
+                  <Table.Th ta="right">Стоимость по дому</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>

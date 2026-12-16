@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,19 +50,29 @@ async def treasury(db: AsyncSession, house_id: int) -> int:
     return await total_income(db, house_id) - await spent_on_works(db, house_id)
 
 
+def month_bounds(day: date) -> tuple[date, date]:
+    start = day.replace(day=1)
+    return start, (start + timedelta(days=32)).replace(day=1)
+
+
+async def apartment_paid(
+    db: AsyncSession, house_id: int, apartment_number: str, today: date
+) -> int:
+    start, end = month_bounds(today)
+    result = await db.execute(
+        select(func.coalesce(func.sum(Payment.amount), 0)).where(
+            Payment.house_id == house_id,
+            Payment.apartment_number == apartment_number,
+            Payment.paid_at >= start, Payment.paid_at < end,
+        )
+    )
+    return int(result.scalar_one())
+
+
 async def amount_due(
     db: AsyncSession, house_id: int, apartment_number: str | None, monthly_fee: int, today: date | None = None
 ) -> int:
     if not apartment_number:
         return 0
-    today = today or date.today()
-    month_start = today.replace(day=1)
-    result = await db.execute(
-        select(func.coalesce(func.sum(Payment.amount), 0)).where(
-            Payment.house_id == house_id,
-            Payment.apartment_number == apartment_number,
-            Payment.paid_at >= month_start,
-        )
-    )
-    paid = int(result.scalar_one())
+    paid = await apartment_paid(db, house_id, apartment_number, today or date.today())
     return max(monthly_fee - paid, 0)

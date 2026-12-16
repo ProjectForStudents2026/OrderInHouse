@@ -5,7 +5,7 @@ import {
   IconDownload, IconFileSpreadsheet, IconFileTypePdf
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { rub } from '../../lib/utils.js'
+import { rub, treasuryState } from '../../lib/utils.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
 
@@ -25,6 +25,7 @@ export default function Overview({ onChange }) {
   const pending = residentsList.filter(r => r.status === 'pending').length
   const openRequests = requestsList.filter(r => r.status !== 'done').length
   const emergency = requestsList.filter(r => r.request_type === 'emergency' && r.status !== 'done').length
+  const treasuryInfo = treasuryState(summary?.treasury)
 
   return (
     <Stack gap="lg">
@@ -40,13 +41,41 @@ export default function Overview({ onChange }) {
         </Stack>
       </Group>
 
+      {!loading && !errorS && treasuryInfo.isDeficit && (
+        <Alert
+          color="red"
+          variant="light"
+          radius="lg"
+          icon={<IconAlertTriangle size={18} />}
+          title="Казна дома в минусе"
+        >
+          <Group justify="space-between" wrap="wrap" gap="sm" align="center">
+            <Text size="sm">
+              Дефицит бюджета составляет {rub(Math.abs(treasuryInfo.value))}. Списание новых работ заблокировано до пополнения казны.
+            </Text>
+            {onChange && (
+              <Button size="xs" color="red" variant="light" onClick={() => onChange('payments')}>
+                Пополнить через платежи
+              </Button>
+            )}
+          </Group>
+        </Alert>
+      )}
+
       {loading ? (
         <Group justify="center" py="xl"><Loader /></Group>
       ) : errorS ? (
         <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>{errorS}</Alert>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-          <Stat label="Казна дома" value={rub(summary?.treasury || 0)} color="teal" icon={IconWallet} hint="деньги дома с учётом платежей и работ" />
+          <Stat
+            label="Казна дома"
+            value={rub(treasuryInfo.value)}
+            color={treasuryInfo.color}
+            badge={treasuryInfo.badge}
+            icon={IconWallet}
+            hint={treasuryInfo.hint}
+          />
           <Stat
             label="Жильцов одобрено"
             value={approved}

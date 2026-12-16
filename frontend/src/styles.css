@@ -6,8 +6,8 @@ html {
 body {
   background-color: var(--mantine-color-body);
   background-image:
-    radial-gradient(920px 520px at 100% -8%, rgba(12, 166, 120, 0.14), transparent 62%),
-    radial-gradient(820px 480px at -12% 108%, rgba(34, 139, 230, 0.12), transparent 62%);
+    radial-gradient(960px 540px at 100% -10%, rgba(13, 148, 136, 0.13), transparent 60%),
+    radial-gradient(840px 500px at -10% 108%, rgba(124, 58, 237, 0.09), transparent 60%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -20,11 +20,11 @@ body::after {
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(circle 360px at 20% 28%, rgba(12, 166, 120, 0.20), transparent 70%),
-    radial-gradient(circle 340px at 82% 70%, rgba(34, 139, 230, 0.18), transparent 70%),
-    radial-gradient(circle 300px at 55% 12%, rgba(131, 88, 255, 0.12), transparent 70%);
-  filter: blur(34px);
-  animation: yd-bg-float 30s ease-in-out infinite;
+    radial-gradient(circle 360px at 18% 26%, rgba(13, 148, 136, 0.16), transparent 70%),
+    radial-gradient(circle 340px at 84% 72%, rgba(34, 139, 230, 0.13), transparent 70%),
+    radial-gradient(circle 310px at 56% 10%, rgba(124, 58, 237, 0.11), transparent 70%);
+  filter: blur(38px);
+  animation: yd-bg-float 32s ease-in-out infinite;
 }
 
 @keyframes yd-bg-float {
@@ -36,9 +36,19 @@ body::after {
 .mantine-AppShell-header,
 .mantine-AppShell-navbar,
 .mantine-AppShell-footer {
-  background-color: color-mix(in srgb, var(--mantine-color-body) 80%, transparent) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  background-color: color-mix(in srgb, var(--mantine-color-body) 84%, transparent) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+.yd-public-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: color-mix(in srgb, var(--mantine-color-body) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
 ::selection {
@@ -52,29 +62,93 @@ h1, h2, h3 {
 
 
 .mantine-Card-root {
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
 }
 
-.stat-card {
-  transition: transform 180ms ease, box-shadow 180ms ease;
+.stat-card,
+.yd-card-lift {
+  --card-accent: var(--mantine-color-teal-5);
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.stat-card::before,
+.yd-card-lift::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    240px circle at 100% 0%,
+    color-mix(in srgb, var(--card-accent) 16%, transparent),
+    transparent 70%
+  );
+  opacity: 0.65;
+  transition: opacity 240ms ease;
+}
+
+.stat-card .mantine-ThemeIcon-root,
+.yd-card-lift .mantine-ThemeIcon-root {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stat-card-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.mantine-Table-thead .mantine-Table-th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mantine-color-dimmed);
+  font-weight: 700;
+}
+
+.mantine-Table-td {
+  font-variant-numeric: tabular-nums;
+}
+
+.mantine-Table-tbody .mantine-Table-tr {
+  transition: background-color 140ms ease;
 }
 
 .mantine-Button-root {
-  transition: transform 130ms ease, box-shadow 130ms ease, background-color 130ms ease, border-color 130ms ease;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .mantine-ActionIcon-root {
-  transition: transform 130ms ease, background-color 130ms ease;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .mantine-NavLink-root {
-  transition: background-color 140ms ease, transform 140ms ease, color 140ms ease;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  font-weight: 500;
+}
+
+.mantine-NavLink-section {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hero-card {
   background:
-    linear-gradient(135deg, var(--mantine-color-teal-light) 0%, transparent 55%),
-    radial-gradient(420px 200px at 105% -20%, rgba(34, 193, 163, 0.20), transparent 70%);
+    linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(124, 58, 237, 0.06) 62%, transparent 100%),
+    radial-gradient(420px 200px at 105% -20%, rgba(20, 184, 166, 0.18), transparent 70%);
 }
 
 .mantine-AppShell-main > * {
@@ -98,32 +172,63 @@ h1, h2, h3 {
    На телефоне hover «залипает» после касания, из-за чего иконки
    и карточки выглядят сломанными. */
 @media (hover: hover) and (pointer: fine) {
-  .mantine-Card-root:hover {
+  .mantine-Card-root:not(.stat-card):not(.yd-card-lift):hover {
+    box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.28);
+    border-color: color-mix(in srgb, var(--mantine-color-text) 18%, var(--mantine-color-default-border));
+  }
+
+  .stat-card:hover,
+  .yd-card-lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 16px 38px -20px rgba(0, 0, 0, 0.4);
-    border-color: var(--mantine-color-teal-4);
+    border-color: color-mix(in srgb, var(--card-accent) 55%, var(--mantine-color-default-border));
+    box-shadow:
+      0 14px 32px -16px color-mix(in srgb, var(--card-accent) 42%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--card-accent) 18%, transparent);
   }
 
-  .stat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--mantine-shadow-lg);
+  .stat-card:hover::before,
+  .yd-card-lift:hover::before {
+    opacity: 1;
   }
 
-  .mantine-Button-root:not([data-disabled]):hover {
+  .stat-card:hover .mantine-ThemeIcon-root,
+  .yd-card-lift:hover .mantine-ThemeIcon-root {
+    transform: scale(1.06);
+  }
+
+  .mantine-Button-root[data-variant='filled']:not([data-disabled]):hover,
+  .mantine-Button-root[data-variant='gradient']:not([data-disabled]):hover {
     transform: translateY(-1px);
-    box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 10px 22px -10px rgba(13, 148, 136, 0.5);
+    filter: brightness(1.04);
+  }
+
+  .mantine-Button-root[data-variant='light']:not([data-disabled]):hover,
+  .mantine-Button-root[data-variant='default']:not([data-disabled]):hover,
+  .mantine-Button-root[data-variant='outline']:not([data-disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.25);
   }
 
   .mantine-Button-root:not([data-disabled]):active {
-    transform: translateY(0);
+    transform: translateY(0) scale(0.985);
     box-shadow: none;
+    filter: none;
   }
 
   .mantine-ActionIcon-root:hover {
-    transform: scale(1.08);
+    transform: scale(1.07);
   }
 
-  .mantine-NavLink-root:hover {
+  .mantine-ActionIcon-root:active {
+    transform: scale(0.94);
+  }
+
+  .mantine-NavLink-root:not([data-active]):hover {
+    background-color: color-mix(in srgb, var(--mantine-color-teal-6) 8%, transparent);
+  }
+
+  .mantine-NavLink-root:hover .mantine-NavLink-section[data-position='left'] {
     transform: translateX(2px);
   }
 

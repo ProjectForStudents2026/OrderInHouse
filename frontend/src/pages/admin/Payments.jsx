@@ -7,7 +7,7 @@ import {
   IconAlertTriangle, IconDownload, IconFileSpreadsheet, IconFileTypePdf
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { rub, curMonth, monthName, today, formatDate } from '../../lib/utils.js'
+import { rub, curMonth, monthName, today, formatDate, treasuryState } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import Stat from '../../components/Stat.jsx'
@@ -19,7 +19,8 @@ export default function Payments() {
 
   const { data: payments, loading: loadingP, error: errorP, reload } = useApi(`/admin/payments${q}`, on)
   const { data: residents } = useApi(`/admin/residents${q}`, on)
-  const { data: summary } = useApi(`/finance/summary${q}`, on)
+  const { data: summary, reload: reloadSummary } = useApi(`/finance/summary${q}`, on)
+  const treasuryInfo = treasuryState(summary?.treasury)
 
   const apartments = [...new Set((residents || []).map(r => r.apartment_number))]
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
@@ -49,6 +50,7 @@ export default function Payments() {
       })
       toast('Платёж внесён')
       reload()
+      reloadSummary()
     } catch (err) {
       toast(err.message, 'err')
     } finally {
@@ -63,8 +65,26 @@ export default function Payments() {
         <Text size="sm" c="dimmed">{activeHouse?.address} · внесение взносов и история поступлений</Text>
       </Stack>
 
+      {treasuryInfo.isDeficit && (
+        <Alert
+          color="red"
+          variant="light"
+          radius="lg"
+          icon={<IconAlertTriangle size={18} />}
+          title="Дефицит казны дома"
+        >
+          Баланс дома в минусе на {rub(Math.abs(treasuryInfo.value))}. Внесите платежи жильцов, чтобы вывести казну из дефицита и разблокировать списание работ.
+        </Alert>
+      )}
+
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        <Stat label="Казна дома" value={rub(summary?.treasury || 0)} color="teal" />
+        <Stat
+          label="Казна дома"
+          value={rub(treasuryInfo.value)}
+          color={treasuryInfo.color}
+          badge={treasuryInfo.badge}
+          hint={treasuryInfo.hint}
+        />
         <Stat label="Всего внесено" value={rub(total)} color="blue" />
         <Stat label={`Оплатили за ${monthName(m)}`} value={`${paidCount} / ${summary?.apartments_count || 0}`} hint="квартир" />
       </SimpleGrid>

@@ -6,7 +6,7 @@ import {
 import { useDisclosure, useMediaQuery } from '@mantine/hooks'
 import { IconAlertCircle, IconPlus, IconAlertTriangle, IconTrash } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
-import { rub } from '../../lib/utils.js'
+import { rub, treasuryState } from '../../lib/utils.js'
 import { api } from '../../lib/api.js'
 import AddressSelect from '../../components/AddressSelect.jsx'
 
@@ -145,7 +145,13 @@ export default function Houses({ onAdded }) {
                       <Group justify="space-between"><Text size="sm" c="dimmed">Взнос/мес.</Text><Text size="sm">{rub(h.monthly_fee)}</Text></Group>
                       <Group justify="space-between"><Text size="sm" c="dimmed">Маржа УК</Text><Text size="sm">{h.margin_percent}%</Text></Group>
                       <Group justify="space-between"><Text size="sm" c="dimmed">Жильцов</Text><Text size="sm">{h.residents_count}</Text></Group>
-                      <Group justify="space-between"><Text size="sm" c="dimmed">Казна</Text><Text size="sm" c="teal" fw={600}>{rub(h.treasury)}</Text></Group>
+                      <Group justify="space-between">
+                        <Text size="sm" c="dimmed">Казна</Text>
+                        <Group gap={6}>
+                          <Text size="sm" c={treasuryState(h.treasury).color} fw={600}>{rub(h.treasury)}</Text>
+                          {h.treasury < 0 && <Badge size="xs" color="red" variant="light">Дефицит</Badge>}
+                        </Group>
+                      </Group>
                     </Stack>
                     {h.id !== activeHouseId && (
                       <Button mt="md" variant="light" fullWidth onClick={() => setActiveHouseId(h.id)}>Открыть</Button>
@@ -184,7 +190,12 @@ export default function Houses({ onAdded }) {
                       <Table.Td ta="right">{rub(h.monthly_fee)}</Table.Td>
                       <Table.Td ta="right">{h.margin_percent}%</Table.Td>
                       <Table.Td ta="right">{h.residents_count}</Table.Td>
-                      <Table.Td ta="right">{rub(h.treasury)}</Table.Td>
+                      <Table.Td ta="right">
+                        <Group justify="flex-end" gap={6} wrap="nowrap">
+                          <Text size="sm" fw={600} c={treasuryState(h.treasury).color}>{rub(h.treasury)}</Text>
+                          {h.treasury < 0 && <Badge size="xs" color="red" variant="light">Дефицит</Badge>}
+                        </Group>
+                      </Table.Td>
                       <Table.Td ta="right">
                         <Group justify="flex-end" gap="xs" wrap="nowrap">
                           {h.id === activeHouseId

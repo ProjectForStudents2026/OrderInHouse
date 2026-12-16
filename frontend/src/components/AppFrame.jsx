@@ -54,7 +54,7 @@ export default function AppFrame({ sections, value, onChange, children }) {
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={isMobile ? undefined : { width: 240 }}
+      navbar={isMobile ? undefined : { width: 244 }}
       footer={isMobile ? { height: 68 } : undefined}
       padding="md"
     >
