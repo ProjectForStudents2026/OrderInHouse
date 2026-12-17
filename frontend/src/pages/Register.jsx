@@ -24,7 +24,6 @@ export default function Register() {
   const [entrance, setEntrance] = useState('')
   const [apartmentNumber, setApartmentNumber] = useState('')
   const [floor, setFloor] = useState('')
-  const [secretKey, setSecretKey] = useState('')
   const [photos, setPhotos] = useState([])
   const [agree, setAgree] = useState(false)
   const [agreeOpened, setAgreeOpened] = useState(false)
@@ -73,7 +72,6 @@ export default function Register() {
     if (!entrance.trim()) e.entrance = 'Укажите подъезд'
     if (!apartmentNumber.trim()) e.apartmentNumber = 'Укажите квартиру'
     if (!floor.trim()) e.floor = 'Укажите этаж'
-    if (!secretKey.trim()) e.secretKey = 'Укажите ключ доступа к системе'
     if (password.length < 6) e.password = 'Пароль должен быть не короче 6 символов'
     if (password2 !== password) e.password2 = 'Пароли не совпадают'
     if (!photos || photos.length === 0) e.photos = 'Приложите фото документа'
@@ -91,7 +89,6 @@ export default function Register() {
     setLoading(true)
     try {
       const fd = new FormData()
-      fd.append('secret_key', secretKey.trim())
       fd.append('username', username.trim())
       fd.append('password', password)
       fd.append('fio', fio.trim())
@@ -118,7 +115,7 @@ export default function Register() {
       <Card withBorder radius="lg" padding="lg">
         <Stack gap="xs" mb="md">
           <Title order={3}>Регистрация жильца</Title>
-          <Text size="sm" c="dimmed">Заявка будет отправлена УК на проверку</Text>
+          <Text size="sm" c="dimmed">Аккаунт будет создан и сразу активирован — можно будет войти без ожидания</Text>
         </Stack>
 
         <form onSubmit={handleSubmit}>
@@ -234,16 +231,6 @@ export default function Register() {
               placeholder="••••••"
               withAsterisk
               aria-label="Повторите пароль"
-            />
-
-            <TextInput
-              label="Ключ доступа к системе"
-              value={secretKey}
-              onChange={e => setSecretKey(e.currentTarget.value)}
-              error={errors.secretKey}
-              placeholder="Ключ доступа"
-              withAsterisk
-              aria-label="Ключ доступа к системе"
             />
 
             <FileInput

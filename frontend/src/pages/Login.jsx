@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anchor, ThemeIcon, Group } from '@mantine/core'
-import { IconAlertTriangle, IconUser, IconKey, IconLock } from '@tabler/icons-react'
+import { IconAlertTriangle, IconUser, IconLock } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
 
@@ -9,7 +9,6 @@ export default function Login() {
 
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
-  const [secretKey, setSecretKey] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -22,15 +21,9 @@ export default function Login() {
       toast(msg, 'err', 'Ошибка входа')
       return
     }
-    if (!secretKey.trim()) {
-      const msg = 'Укажите ключ доступа к системе'
-      setError(msg)
-      toast(msg, 'err', 'Ошибка входа')
-      return
-    }
     setLoading(true)
     try {
-      const me = await signIn(login.trim(), password, secretKey.trim())
+      const me = await signIn(login.trim(), password)
       if (me.role === 'admin') {
         await signOut()
         const msg = 'Это аккаунт управляющей компании. Воспользуйтесь отдельным входом для УК.'
@@ -81,16 +74,6 @@ export default function Login() {
               leftSection={<IconLock size={16} />}
               withAsterisk
               aria-label="Пароль"
-            />
-
-            <TextInput
-              label="Ключ доступа к системе"
-              value={secretKey}
-              onChange={e => setSecretKey(e.currentTarget.value)}
-              placeholder="Ключ доступа"
-              leftSection={<IconKey size={16} />}
-              withAsterisk
-              aria-label="Ключ доступа к системе"
             />
 
             {error && (

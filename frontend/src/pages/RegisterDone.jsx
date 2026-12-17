@@ -13,10 +13,9 @@ export default function RegisterDone() {
           <ThemeIcon size={64} radius="xl" variant="light" color="teal">
             <IconMailCheck size={34} />
           </ThemeIcon>
-          <Title order={3} ta="center">Заявка отправлена</Title>
+          <Title order={3} ta="center">Регистрация завершена</Title>
           <Text c="dimmed" ta="center" size="sm">
-            Ваша регистрация поступила в управляющую компанию. После проверки данных
-            (ФИО, адреса и подтверждающего документа) доступ к личному кабинету будет открыт.
+            Ваш аккаунт создан и подтверждён автоматически. Теперь можно войти в личный кабинет.
           </Text>
           <Center mt="sm" w="100%">
             <Button fullWidth onClick={() => setView('login')}>Перейти ко входу</Button>

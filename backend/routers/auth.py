@@ -41,7 +41,6 @@ MAX_RESET_ATTEMPTS = 5
     summary="Регистрация жильца",
     responses={
         status.HTTP_409_CONFLICT: {"description": "Логин уже занят"},
-        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
         status.HTTP_400_BAD_REQUEST: {"description": "Дом не найден или файл не является изображением"}
     },
 )
@@ -50,9 +49,6 @@ async def register(
     photos: Annotated[list[UploadFile], File(description="Фото документов, подтверждающих личность")],
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    if form.secret_key != settings.password_system_authenication:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
-
     if not photos:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -79,14 +75,16 @@ async def register(
         apartment_number=form.apartment_number,
         floor=form.floor,
         agreement_accepted=form.agreement_accepted,
+        status="approved" if settings.auto_approve_registrations else "pending",
     )
     for photo in photos:
         user.photos.append(UserPhoto(filename=await save_photo(photo)))
     db.add(user)
     await notify_admins(
         db,
-        "Новая заявка на регистрацию",
-        f"{form.fio} (логин {form.username}, кв. {form.apartment_number}) ожидает подтверждения.",
+        "Новая регистрация",
+        f"{form.fio} (логин {form.username}, кв. {form.apartment_number}) "
+        + ("зарегистрировался — доступ открыт автоматически." if settings.auto_approve_registrations else "ожидает подтверждения."),
         "info",
     )
     await db.commit()
@@ -99,7 +97,7 @@ async def register(
     summary="Вход в систему",
     responses={
         status.HTTP_401_UNAUTHORIZED: {"description": "Неверный логин или пароль"},
-        status.HTTP_403_FORBIDDEN: {"description": "Заявка ещё не одобрена администратором"},
+        status.HTTP_403_FORBIDDEN: {"description": "Заявка ещё не одобрена администратором или аккаунт заблокирован"},
     },
 )
 async def login(
@@ -107,14 +105,18 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if payload.secret_key != settings.password_system_authenication:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
     result = await db.execute(select(User).where(User.username == payload.username))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный логин или пароль")
     if user.role != "admin" and user.status != "approved":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Заявка ещё не одобрена администратором")
+        if settings.auto_approve_registrations and user.status == "pending":
+            user.status = "approved"
+            await db.commit()
+        elif user.status in ("rejected", "blocked"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Заявка отклонена или аккаунт заблокирован. Обратитесь в управляющую компанию.")
+        else:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Заявка ещё не одобрена администратором")
     set_auth_cookie(response, create_access_token(user.username))
     return {"detail": "Успешный вход"}
 
@@ -148,7 +150,6 @@ async def _find_user_by_identifier(db: AsyncSession, identifier: str) -> User | 
     summary="Запросить код восстановления пароля на привязанную почту",
     responses={
         status.HTTP_400_BAD_REQUEST: {"description": "К аккаунту не привязана подтверждённая почта"},
-        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
         status.HTTP_404_NOT_FOUND: {"description": "Пользователь не найден"},
         status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Почтовый сервер недоступен"},
     },
@@ -157,9 +158,6 @@ async def forgot_password(
     payload: ForgotPasswordRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if payload.secret_key != settings.password_system_authenication:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
-
     user = await _find_user_by_identifier(db, payload.identifier)
     if user is None:
         raise HTTPException(
@@ -213,16 +211,12 @@ async def forgot_password(
     summary="Сбросить пароль по коду из письма",
     responses={
         status.HTTP_400_BAD_REQUEST: {"description": "Неверный или просроченный код восстановления"},
-        status.HTTP_401_UNAUTHORIZED: {"description": "Неверный ключ доступа к системе"},
     },
 )
 async def reset_password(
     payload: ResetPasswordRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if payload.secret_key != settings.password_system_authenication:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный ключ доступа к системе")
-
     user = await _find_user_by_identifier(db, payload.identifier)
     if user is None:
         raise HTTPException(

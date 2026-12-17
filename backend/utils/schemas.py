@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 class RegisterRequest(BaseModel):
     username: str = Field(..., description="Уникальный логин", examples=["ivan"])
     password: str = Field(..., description="Пароль", examples=["secret123"])
-    secret_key: str = Field(..., description="Ключ доступа к системе")
     fio: str = Field(..., description="ФИО жильца", examples=["Иванов Иван Иванович"])
     phone: str = Field(..., min_length=1, max_length=32, description="Телефон", examples=["+7 900 000-00-00"])
     email: str = Field(..., min_length=1, max_length=255, description="Электронная почта", examples=["ivan@example.com"])
@@ -21,7 +20,6 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str = Field(..., description="Логин", examples=["ivan"])
     password: str = Field(..., description="Пароль", examples=["secret123"])
-    secret_key: str = Field(..., description="Ключ доступа к системе")
 
 
 class UserResponse(BaseModel):
@@ -70,14 +68,12 @@ class EmailBindConfirm(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     identifier: str = Field(..., min_length=1, max_length=255, description="Логин или привязанная электронная почта")
-    secret_key: str = Field(..., description="Ключ доступа к системе")
 
 
 class ResetPasswordRequest(BaseModel):
     identifier: str = Field(..., min_length=1, max_length=255, description="Логин или привязанная электронная почта")
     code: str = Field(..., min_length=6, max_length=6, description="6-значный код из письма")
     new_password: str = Field(..., min_length=6, max_length=128, description="Новый пароль (не короче 6 символов)")
-    secret_key: str = Field(..., description="Ключ доступа к системе")
 
 
 class HouseCreate(BaseModel):

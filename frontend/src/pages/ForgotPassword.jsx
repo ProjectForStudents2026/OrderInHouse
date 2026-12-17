@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anchor, Group
 } from '@mantine/core'
-import { IconAlertTriangle, IconMail, IconKey, IconArrowLeft, IconCircleCheck } from '@tabler/icons-react'
+import { IconAlertTriangle, IconMail, IconArrowLeft, IconCircleCheck } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import { api } from '../lib/api.js'
 import PublicLayout from '../components/PublicLayout.jsx'
@@ -12,7 +12,6 @@ export default function ForgotPassword() {
 
   const [step, setStep] = useState(1)
   const [identifier, setIdentifier] = useState('')
-  const [secretKey, setSecretKey] = useState('')
   const [maskedEmail, setMaskedEmail] = useState('')
   const [code, setCode] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -31,12 +30,10 @@ export default function ForgotPassword() {
     e?.preventDefault()
     setError('')
     if (!identifier.trim()) { setError('Укажите логин или привязанную почту'); return }
-    if (!secretKey.trim()) { setError('Укажите ключ доступа к системе'); return }
     setLoading(true)
     try {
       const res = await api.post('/auth/forgot-password', {
         identifier: identifier.trim(),
-        secret_key: secretKey.trim(),
       })
       setMaskedEmail(res.masked_email || '')
       setStep(2)
@@ -62,7 +59,6 @@ export default function ForgotPassword() {
         identifier: identifier.trim(),
         code: cleanCode,
         new_password: newPassword,
-        secret_key: secretKey.trim(),
       })
       toast('Пароль успешно обновлён. Войдите с новым паролем.', 'ok', 'Готово')
       setView('login')
@@ -96,15 +92,6 @@ export default function ForgotPassword() {
                 leftSection={<IconMail size={16} />}
                 withAsterisk
               />
-              <TextInput
-                label="Ключ доступа к системе"
-                value={secretKey}
-                onChange={e => setSecretKey(e.currentTarget.value)}
-                placeholder="Ключ доступа"
-                leftSection={<IconKey size={16} />}
-                withAsterisk
-              />
-
               {error && (
                 <Alert color="red" variant="light" icon={<IconAlertTriangle size={18} />}>
                   {error}

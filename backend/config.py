@@ -37,7 +37,7 @@ class Settings:
             for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
             if origin.strip()
         ]
-        self.password_system_authenication = os.getenv("PASSWORD_SYSTEM_AUTHENICATION", "")
+        self.auto_approve_registrations = os.getenv("AUTO_APPROVE_REGISTRATIONS", "true").lower() == "true"
         self.dadata_api_key = os.getenv("DADATA_API_KEY", "")
         self.smtp_host = os.getenv("SMTP_HOST", "mailpit").strip()
         self.smtp_port = int(os.getenv("SMTP_PORT", "1025"))

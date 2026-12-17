@@ -6,7 +6,6 @@ import httpx
 from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from config import settings
 from database.connection import Base, get_db
 from database.models import User
 from routers import auth, users
@@ -61,10 +60,8 @@ class EmailAndResetTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.client.aclose)
 
     async def test_email_binding_and_password_reset_flow(self):
-        secret = settings.password_system_authenication
-
         # 1. Forgot password must fail before email is verified
-        r = await self.client.post("/auth/forgot-password", json={"identifier": "ivan", "secret_key": secret})
+        r = await self.client.post("/auth/forgot-password", json={"identifier": "ivan"})
         self.assertEqual(r.status_code, 400)
 
         # 2. Cannot bind an email already verified by another account
@@ -105,7 +102,7 @@ class EmailAndResetTest(unittest.IsolatedAsyncioTestCase):
         with patch("routers.auth.send_password_reset_email", side_effect=fake_send_reset):
             r = await self.client.post(
                 "/auth/forgot-password",
-                json={"identifier": "ivan.new@example.com", "secret_key": secret},
+                json={"identifier": "ivan.new@example.com"},
             )
         self.assertEqual(r.status_code, 200)
         self.assertIn("masked_email", r.json())
@@ -119,7 +116,6 @@ class EmailAndResetTest(unittest.IsolatedAsyncioTestCase):
                 "identifier": "ivan",
                 "code": reset_code,
                 "new_password": "newstrongpassword",
-                "secret_key": secret,
             },
         )
         self.assertEqual(r.status_code, 200)
@@ -127,12 +123,12 @@ class EmailAndResetTest(unittest.IsolatedAsyncioTestCase):
         # 8. Old password fails, new password succeeds
         r_old = await self.client.post(
             "/auth/login",
-            json={"username": "ivan", "password": "oldpass123", "secret_key": secret},
+            json={"username": "ivan", "password": "oldpass123"},
         )
         self.assertEqual(r_old.status_code, 401)
 
         r_new = await self.client.post(
             "/auth/login",
-            json={"username": "ivan", "password": "newstrongpassword", "secret_key": secret},
+            json={"username": "ivan", "password": "newstrongpassword"},
         )
         self.assertEqual(r_new.status_code, 200)
