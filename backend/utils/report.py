@@ -34,7 +34,6 @@ LOGO_CANDIDATES = [
     Path(__file__).resolve().parent.parent.parent / "frontend" / "src" / "assets" / "logo.png",
 ]
 
-# Brand palette derived from Ясный Дом logo & UI theme
 BRAND_TEAL = "#0b6b5f"
 BRAND_RED = "#dc2626"
 ACCENT_TEAL = "#0d9488"
@@ -278,7 +277,6 @@ def _draw_donut(canvas, cx, cy, outer_r, inner_r, segments, center_top="", cente
         p.close()
         canvas.drawPath(p, stroke=0, fill=1)
 
-        # Crisp white separator between slices
         if len(segments) > 1:
             ang = math.radians(start_deg)
             canvas.setStrokeColor(colors.white)
@@ -321,7 +319,6 @@ class _AnalyticsRow(Flowable):
         card_w = (self.width - gap) / 2
         card_h = self.height
 
-        # Left card: Donut Chart
         c.setFillColor(colors.HexColor(SURFACE))
         c.setStrokeColor(colors.HexColor(BORDER))
         c.setLineWidth(0.75)
@@ -335,7 +332,6 @@ class _AnalyticsRow(Flowable):
         cy = (card_h - 22) / 2 + 2
         _draw_donut(c, cx, cy, 44, 27, self.donut_segments, self.donut_center, "итого")
 
-        # Legend on right side of left card
         total = sum(v for _, v in self.donut_segments) or 1
         lx = 116
         ly = card_h - 38
@@ -353,7 +349,6 @@ class _AnalyticsRow(Flowable):
             c.drawRightString(card_w - 10, ly, f"{pct}%")
             ly -= 19
 
-        # Right card: Horizontal Bar Chart
         rx = card_w + gap
         c.setFillColor(colors.HexColor(SURFACE))
         c.setStrokeColor(colors.HexColor(BORDER))
@@ -457,7 +452,6 @@ class _Callout(Flowable):
         c.setStrokeColor(colors.HexColor(DIVIDER))
         c.setLineWidth(0.6)
         c.roundRect(0, 0, self.width, self.height, 5, stroke=1, fill=1)
-        # Left teal accent strip
         c.setFillColor(colors.HexColor(ACCENT_TEAL))
         c.roundRect(0, 0, 3, self.height, 1.5, stroke=0, fill=1)
         self.para.drawOn(c, self.pad_x + 3, self.pad_y - 2)
@@ -615,7 +609,6 @@ def _draw_chrome(footer_text: str):
         canvas.saveState()
         page_w, page_h = doc.pagesize
 
-        # Top subtle brand gradient bar (teal -> violet, echoing the logo)
         steps = 48
         bar_h = 4
         seg_w = page_w / steps
@@ -627,7 +620,6 @@ def _draw_chrome(footer_text: str):
             canvas.setFillColorRGB(r, g, b)
             canvas.rect(i * seg_w, page_h - bar_h, seg_w + 0.5, bar_h, stroke=0, fill=1)
 
-        # Bottom footer divider & text
         y_line = 36
         canvas.setStrokeColor(colors.HexColor(DIVIDER))
         canvas.setLineWidth(0.6)

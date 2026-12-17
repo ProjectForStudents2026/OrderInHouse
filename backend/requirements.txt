@@ -11,3 +11,4 @@ PyJWT
 reportlab
 httpx
 mcp
+tzdata

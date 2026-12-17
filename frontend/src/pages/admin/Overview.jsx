@@ -12,7 +12,6 @@ import { DonutChartCard, BreakdownBarsCard, MonthlyBarChartCard } from '../../co
 const SHORT_MONTHS = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
 
 function buildLast6Months(payments) {
-  // Текущий месяц определяем по Москве (Europe/Moscow), а не по часовому поясу браузера
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Europe/Moscow', year: 'numeric', month: 'numeric',
   }).formatToParts(new Date())

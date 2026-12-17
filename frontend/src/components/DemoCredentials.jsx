@@ -1,7 +1,6 @@
 import { Alert, Text } from '@mantine/core'
 import { IconInfoCircle } from '@tabler/icons-react'
 
-// Демо-доступы для презентации: показываются только с 18.12.2026, 10:50 (МСК).
 const DEMO_FROM = new Date('2026-12-18T10:50:00+03:00')
 
 export default function DemoCredentials({ login, password }) {

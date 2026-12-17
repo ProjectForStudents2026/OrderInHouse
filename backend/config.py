@@ -1,12 +1,13 @@
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-MSK = timezone(timedelta(hours=3))
+MSK = ZoneInfo("Europe/Moscow")
 DEMO_PASSWORD_LOCK_FROM = datetime(2026, 12, 18, 10, 50, tzinfo=MSK)
 DEMO_USERNAMES = {"user", "admin"}
 

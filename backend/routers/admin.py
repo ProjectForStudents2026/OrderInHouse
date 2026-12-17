@@ -539,7 +539,6 @@ async def update_work(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Работа не найдена")
     previous = work.status
     if payload.status == "completed" and previous != "completed":
-        # Different works spend the same balance. Serialize debits per house.
         await db.execute(select(House.id).where(House.id == work.house_id).with_for_update())
         available = await treasury(db, work.house_id)
         if work.cost > available:

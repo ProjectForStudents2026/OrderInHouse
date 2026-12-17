@@ -1,5 +1,4 @@
 
-// Все даты и время — московские (Europe/Moscow, UTC+3), независимо от часового пояса браузера.
 export const MSK_TIME_ZONE = 'Europe/Moscow'
 
 function mskParts(date = new Date()) {
@@ -30,7 +29,6 @@ export function formatDate(iso) {
   if (!rest) return `${day}.${m}.${y}` // чистая дата без времени — как есть
   const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return `${day}.${m}.${y} ${rest.slice(0, 5)}`
-  // Дата-время переводим в МСК, каким бы ни был исходный сдвиг (+00:00, +03:00 и т.д.)
   return new Intl.DateTimeFormat('ru-RU', {
     timeZone: MSK_TIME_ZONE,
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
