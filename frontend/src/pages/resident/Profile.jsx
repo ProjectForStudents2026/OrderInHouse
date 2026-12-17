@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react'
 import { useApp } from '../../context/AppContext.jsx'
 import { api, fileUrl } from '../../lib/api.js'
+import { verifyPhone, verifyEmail, contactError } from '../../lib/contacts.js'
 import { initials, formatDate, residentColor, residentStatusLabel } from '../../lib/utils.js'
 
 export default function Profile() {
@@ -93,18 +94,56 @@ export default function Profile() {
     }
   }
 
+  async function handleBlur(kind) {
+    const value = kind === 'phone' ? phone : email
+    if (!value.trim()) return
+    const res = kind === 'phone' ? await verifyPhone(value) : await verifyEmail(value)
+    const msg = contactError(kind, res)
+    if (msg) {
+      setErrors(prev => ({ ...prev, [kind]: msg }))
+    } else {
+      if (kind === 'phone' && res?.phone) setPhone(res.phone)
+      if (kind === 'email' && res?.email) setEmail(res.email)
+      setErrors(prev => {
+        const next = { ...prev }
+        delete next[kind]
+        return next
+      })
+    }
+  }
+
   async function saveProfile(e) {
     e.preventDefault()
     const errs = {}
     if (!fio.trim()) errs.fio = 'Укажите ФИО'
+    const phoneDigits = phone.replace(/\D/g, '')
     if (!phone.trim()) errs.phone = 'Укажите телефон'
+    else if (!((phoneDigits.length === 11 && '78'.includes(phoneDigits[0])) || phoneDigits.length === 10)) errs.phone = 'Некорректный номер телефона'
     if (!email.trim()) errs.email = 'Укажите электронную почту'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = 'Некорректный адрес электронной почты'
     setErrors(errs)
     if (Object.keys(errs).length) return
+
+    const phoneRes = await verifyPhone(phone)
+    const phoneMsg = contactError('phone', phoneRes)
+    const emailRes = await verifyEmail(email)
+    const emailMsg = contactError('email', emailRes)
+    const contactErrs = {}
+    if (phoneMsg) contactErrs.phone = phoneMsg
+    if (emailMsg) contactErrs.email = emailMsg
+    if (Object.keys(contactErrs).length) {
+      setErrors(contactErrs)
+      return
+    }
+
     setFormError('')
     setSaving(true)
     try {
-      await api.patch('/me', { fio: fio.trim(), phone: phone.trim(), email: email.trim() })
+      await api.patch('/me', {
+        fio: fio.trim(),
+        phone: phoneRes?.phone || phone.trim(),
+        email: emailRes?.email || email.trim(),
+      })
       await refreshUser()
       toast('Профиль обновлён')
     } catch (err) {
@@ -265,6 +304,7 @@ export default function Profile() {
                 placeholder="+7 900 000-00-00"
                 value={phone}
                 onChange={e => setPhone(e.currentTarget.value)}
+                onBlur={() => handleBlur('phone')}
                 leftSection={<IconPhone size={16} />}
                 error={errors.phone || undefined}
                 withAsterisk
@@ -274,6 +314,7 @@ export default function Profile() {
                 placeholder="ivan@example.com"
                 value={email}
                 onChange={e => setEmail(e.currentTarget.value)}
+                onBlur={() => handleBlur('email')}
                 leftSection={<IconMail size={16} />}
                 error={errors.email || undefined}
                 withAsterisk

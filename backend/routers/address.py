@@ -6,6 +6,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query, status
 
 from config import settings
+from utils.dadata_clean import check_email, check_phone
 
 logger = logging.getLogger(__name__)
 
@@ -238,6 +239,32 @@ async def fio(
 ) -> list[dict]:
     suggestions = await _request(FIO_URL, {"query": query})
     return [{"value": item["value"]} for item in suggestions if item.get("value")]
+
+
+@router.get(
+    "/verify-phone",
+    summary="Проверка телефона через DaData",
+    responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Сервис подсказок не настроен"}},
+)
+async def verify_phone(
+    phone: Annotated[str, Query(min_length=1, max_length=64, description="Телефон для проверки")],
+) -> dict:
+    """Проверяет номер стандартизацией DaData; без настроенных ключей — локальный формат."""
+    result = await check_phone(phone)
+    return {"valid": result["valid"], "phone": result["value"], "qc": result["qc"]}
+
+
+@router.get(
+    "/verify-email",
+    summary="Проверка электронной почты через DaData",
+    responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"description": "Сервис подсказок не настроен"}},
+)
+async def verify_email(
+    email: Annotated[str, Query(min_length=1, max_length=255, description="Электронная почта для проверки")],
+) -> dict:
+    """Проверяет адрес стандартизацией DaData; без ключей — локальный формат."""
+    result = await check_email(email)
+    return {"valid": result["valid"], "email": result["value"], "qc": result["qc"]}
 
 
 @router.get(

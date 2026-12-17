@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import EmailCode, House, User, UserPhoto
+from utils.dadata_clean import check_email, check_phone
 from utils.files import save_photo
 from utils.mailer import (
     generate_code,
@@ -63,13 +64,25 @@ async def register(
     if house is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Дом не найден. Выберите дом из списка.")
 
+    phone_result = await check_phone(form.phone)
+    if not phone_result["valid"]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Некорректный номер телефона. Проверьте номер и попробуйте ещё раз.")
+    email_result = await check_email(form.email)
+    if not email_result["valid"]:
+        detail = (
+            "Одноразовые адреса электронной почты не допускаются."
+            if email_result["qc"] == 3
+            else "Некорректный адрес электронной почты. Проверьте адрес и попробуйте ещё раз."
+        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
     user = User(
         username=form.username,
         hashed_password=hash_password(form.password),
         role="resident",
         fio=form.fio,
-        phone=form.phone.strip(),
-        email=form.email.strip(),
+        phone=phone_result["value"],
+        email=email_result["value"],
         house_id=house.id,
         entrance=form.entrance,
         apartment_number=form.apartment_number,

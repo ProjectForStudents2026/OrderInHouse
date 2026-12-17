@@ -39,6 +39,7 @@ class Settings:
         ]
         self.auto_approve_registrations = os.getenv("AUTO_APPROVE_REGISTRATIONS", "true").lower() == "true"
         self.dadata_api_key = os.getenv("DADATA_API_KEY", "")
+        self.dadata_secret_key = os.getenv("DADATA_SECRET_KEY", "")
         self.smtp_host = os.getenv("SMTP_HOST", "mailpit").strip()
         self.smtp_port = int(os.getenv("SMTP_PORT", "1025"))
         self.smtp_user = os.getenv("SMTP_USER", "").strip()

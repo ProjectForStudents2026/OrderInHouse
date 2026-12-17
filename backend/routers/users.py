@@ -6,11 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.connection import get_db
 from database.models import EmailCode, User
+from utils.dadata_clean import check_email, check_phone
 from utils.files import delete_photo, save_photo
 from utils.mailer import (
     generate_code,
     hash_code,
-    is_valid_email,
     normalize_email,
     send_verification_email,
     verify_code_hash,
@@ -66,12 +66,27 @@ async def update_me(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Укажите телефон"
         )
-    current_user.phone = phone
+    phone_result = await check_phone(phone)
+    if not phone_result["valid"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Некорректный номер телефона. Проверьте номер и попробуйте ещё раз.",
+        )
+    current_user.phone = phone_result["value"]
     email = (payload.email or "").strip()
     if not email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Укажите электронную почту"
         )
+    email_result = await check_email(email)
+    if not email_result["valid"]:
+        detail = (
+            "Одноразовые адреса электронной почты не допускаются."
+            if email_result["qc"] == 3
+            else "Некорректный адрес электронной почты. Проверьте адрес и попробуйте ещё раз."
+        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+    email = email_result["value"]
     if (current_user.email or "").strip().lower() != email.lower():
         current_user.email_verified = False
     current_user.email = email
@@ -121,12 +136,18 @@ async def request_email_bind(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if not is_valid_email(payload.email):
+    email_result = await check_email(payload.email)
+    if not email_result["valid"]:
+        detail = (
+            "Одноразовые адреса электронной почты не допускаются."
+            if email_result["qc"] == 3
+            else "Укажите корректный адрес электронной почты"
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Укажите корректный адрес электронной почты",
+            detail=detail,
         )
-    target = normalize_email(payload.email)
+    target = email_result["value"]
     existing = await db.execute(
         select(User.id).where(
             User.id != current_user.id,

@@ -6,6 +6,7 @@ import {
 import { IconUpload, IconAlertTriangle, IconPhone, IconMail } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import { api } from '../lib/api.js'
+import { verifyPhone, verifyEmail, contactError } from '../lib/contacts.js'
 import PublicLayout from '../components/PublicLayout.jsx'
 import AgreementModal from '../components/AgreementModal.jsx'
 
@@ -66,8 +67,11 @@ export default function Register() {
     const e = {}
     if (!username.trim()) e.username = 'Укажите логин'
     if (!fio.trim()) e.fio = 'Укажите ФИО'
+    const phoneDigits = phone.replace(/\D/g, '')
     if (!phone.trim()) e.phone = 'Укажите телефон'
+    else if (!((phoneDigits.length === 11 && '78'.includes(phoneDigits[0])) || phoneDigits.length === 10)) e.phone = 'Некорректный номер телефона'
     if (!email.trim()) e.email = 'Укажите электронную почту'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Некорректный адрес электронной почты'
     if (!houseId) e.houseId = 'Выберите дом'
     if (!entrance.trim()) e.entrance = 'Укажите подъезд'
     if (!apartmentNumber.trim()) e.apartmentNumber = 'Укажите квартиру'
@@ -79,6 +83,40 @@ export default function Register() {
     return e
   }
 
+  async function checkContacts() {
+    const res = {}
+    const contactErrs = {}
+    res.phone = await verifyPhone(phone)
+    const phoneMsg = contactError('phone', res.phone)
+    if (phoneMsg) contactErrs.phone = phoneMsg
+    res.email = await verifyEmail(email)
+    const emailMsg = contactError('email', res.email)
+    if (emailMsg) contactErrs.email = emailMsg
+    if (Object.keys(contactErrs).length) {
+      setErrors(prev => ({ ...prev, ...contactErrs }))
+      return null
+    }
+    return res
+  }
+
+  async function handleBlur(kind) {
+    const value = kind === 'phone' ? phone : email
+    if (!value.trim()) return
+    const res = kind === 'phone' ? await verifyPhone(value) : await verifyEmail(value)
+    const msg = contactError(kind, res)
+    if (msg) {
+      setErrors(prev => ({ ...prev, [kind]: msg }))
+    } else {
+      if (kind === 'phone' && res?.phone) setPhone(res.phone)
+      if (kind === 'email' && res?.email) setEmail(res.email)
+      setErrors(prev => {
+        const next = { ...prev }
+        delete next[kind]
+        return next
+      })
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setFormError('')
@@ -86,14 +124,17 @@ export default function Register() {
     setErrors(found)
     if (Object.keys(found).length) return
 
+    const checked = await checkContacts()
+    if (!checked) return
+
     setLoading(true)
     try {
       const fd = new FormData()
       fd.append('username', username.trim())
       fd.append('password', password)
       fd.append('fio', fio.trim())
-      fd.append('phone', phone.trim())
-      fd.append('email', email.trim())
+      fd.append('phone', checked.phone?.phone || phone.trim())
+      fd.append('email', checked.email?.email || email.trim())
       fd.append('house_id', houseId)
       fd.append('entrance', entrance.trim())
       fd.append('apartment_number', apartmentNumber.trim())
@@ -148,6 +189,7 @@ export default function Register() {
                 label="Телефон"
                 value={phone}
                 onChange={e => setPhone(e.currentTarget.value)}
+                onBlur={() => handleBlur('phone')}
                 error={errors.phone}
                 placeholder="+7 900 000-00-00"
                 leftSection={<IconPhone size={16} />}
@@ -158,6 +200,7 @@ export default function Register() {
                 label="Электронная почта"
                 value={email}
                 onChange={e => setEmail(e.currentTarget.value)}
+                onBlur={() => handleBlur('email')}
                 error={errors.email}
                 placeholder="ivan@example.com"
                 leftSection={<IconMail size={16} />}
