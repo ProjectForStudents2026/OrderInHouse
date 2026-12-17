@@ -41,6 +41,7 @@ MAX_RESET_ATTEMPTS = 5
     status_code=status.HTTP_201_CREATED,
     summary="Регистрация жильца",
     responses={
+        status.HTTP_403_FORBIDDEN: {"description": "Регистрация закрыта"},
         status.HTTP_409_CONFLICT: {"description": "Логин уже занят"},
         status.HTTP_400_BAD_REQUEST: {"description": "Дом не найден или файл не является изображением"}
     },
@@ -50,6 +51,8 @@ async def register(
     photos: Annotated[list[UploadFile], File(description="Фото документов, подтверждающих личность")],
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Регистрация закрыта. Доступ возможен по демо-аккаунтам.")
+
     if not photos:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

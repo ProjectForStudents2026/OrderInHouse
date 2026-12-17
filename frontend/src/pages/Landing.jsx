@@ -104,7 +104,7 @@ export default function Landing() {
                     size="md"
                     color="teal"
                     rightSection={<IconArrowRight size={15} />}
-                    onClick={() => setView('register')}
+                    disabled
                   >
                     Регистрация
                   </Button>

@@ -98,12 +98,6 @@ export default function Login() {
           <Anchor component="button" type="button" size="sm" onClick={() => setView('forgotPassword')}>
             Забыли пароль?
           </Anchor>
-          <Text size="sm" c="dimmed" ta="center">
-            Ещё не зарегистрированы?{' '}
-            <Anchor component="button" type="button" onClick={() => setView('register')}>
-              Зарегистрироваться
-            </Anchor>
-          </Text>
         </Stack>
       </Card>
     </PublicLayout>
