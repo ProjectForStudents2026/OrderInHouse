@@ -3,6 +3,7 @@ import { Card, Stack, Title, Text, TextInput, PasswordInput, Button, Alert, Anch
 import { IconAlertTriangle, IconUser, IconLock } from '@tabler/icons-react'
 import { useApp } from '../context/AppContext.jsx'
 import PublicLayout from '../components/PublicLayout.jsx'
+import DemoCredentials from '../components/DemoCredentials.jsx'
 
 export default function Login() {
   const { setView, signIn, signOut, toast } = useApp()
@@ -99,6 +100,8 @@ export default function Login() {
             Забыли пароль?
           </Anchor>
         </Stack>
+
+        <DemoCredentials login="user" password="mCP456_kaPi" />
       </Card>
     </PublicLayout>
   )

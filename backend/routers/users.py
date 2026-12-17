@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import password_change_locked
 from database.connection import get_db
 from database.models import EmailCode, User
 from utils.dadata_clean import check_email, check_phone
@@ -106,6 +107,7 @@ async def update_me(
     responses={
         status.HTTP_400_BAD_REQUEST: {"description": "Неверный текущий пароль"},
         status.HTTP_401_UNAUTHORIZED: {"description": "Требуется авторизация"},
+        status.HTTP_403_FORBIDDEN: {"description": "Во время презентации смена пароля запрещена"},
     },
 )
 async def change_password(
@@ -113,6 +115,11 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    if password_change_locked(current_user.username):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Во время презентации смена пароля запрещена",
+        )
     if not verify_password(payload.current_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Неверный текущий пароль"

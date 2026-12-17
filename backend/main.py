@@ -25,14 +25,12 @@ from routers import (
 )
 from utils import mcp_client
 from utils.bot import load_schema, probe_models
-from utils.seed_demo import seed_demo_users
 
 import uvicorn
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await seed_demo_users()
     await mcp_client.start()
     await load_schema()
     asyncio.create_task(probe_models())

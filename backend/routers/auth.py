@@ -27,7 +27,7 @@ from utils.schemas import (
 )
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
-from config import settings
+from config import password_change_locked, settings
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 
@@ -227,6 +227,7 @@ async def forgot_password(
     summary="Сбросить пароль по коду из письма",
     responses={
         status.HTTP_400_BAD_REQUEST: {"description": "Неверный или просроченный код восстановления"},
+        status.HTTP_403_FORBIDDEN: {"description": "Во время презентации смена пароля запрещена"},
     },
 )
 async def reset_password(
@@ -238,6 +239,11 @@ async def reset_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Неверный код восстановления или логин",
+        )
+    if password_change_locked(user.username):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Во время презентации смена пароля запрещена",
         )
 
     result = await db.execute(

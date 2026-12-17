@@ -1,9 +1,20 @@
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
+
+MSK = timezone(timedelta(hours=3))
+# С этого момента (18.12.2026, 10:50 МСК) демо-аккаунтам запрещено менять пароль —
+# идёт презентация, доступы должны остаться рабочими.
+DEMO_PASSWORD_LOCK_FROM = datetime(2026, 12, 18, 10, 50, tzinfo=MSK)
+DEMO_USERNAMES = {"user", "admin"}
+
+
+def password_change_locked(username: str) -> bool:
+    return username in DEMO_USERNAMES and datetime.now(timezone.utc) >= DEMO_PASSWORD_LOCK_FROM
 
 
 class Settings:
