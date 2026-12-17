@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import msk_today
 from database.models import BudgetItem, Payment, Work
 
 DEFAULT_SERVICES = [
@@ -74,5 +75,5 @@ async def amount_due(
 ) -> int:
     if not apartment_number:
         return 0
-    paid = await apartment_paid(db, house_id, apartment_number, today or date.today())
+    paid = await apartment_paid(db, house_id, apartment_number, today or msk_today())
     return max(monthly_fee - paid, 0)

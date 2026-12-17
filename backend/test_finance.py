@@ -16,6 +16,7 @@ from pypdf import PdfReader
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from config import msk_today
 from database.connection import Base, get_db
 from database.models import BudgetItem, House, Payment, User, Work
 from routers import admin, finance
@@ -60,7 +61,7 @@ class FinanceTest(unittest.IsolatedAsyncioTestCase):
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         self.sessions = async_sessionmaker(engine, expire_on_commit=False)
-        today = date.today()
+        today = msk_today()
         start, end = month_bounds(today)
         async with self.sessions.begin() as db:
             h = House(id=1, address="ул. Примерная, д. 5", apartments_count=4, monthly_fee=100)

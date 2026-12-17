@@ -27,7 +27,7 @@ from utils.schemas import (
 )
 from utils.security import clear_auth_cookie, create_access_token, hash_password, set_auth_cookie, verify_password
 
-from config import password_change_locked, settings
+from config import MSK, msk_now, password_change_locked, settings
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 
@@ -211,7 +211,7 @@ async def forgot_password(
             purpose="reset_password",
             target_email=target,
             code_hash=hash_code(code),
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=RESET_TTL_MINUTES),
+            expires_at=msk_now() + timedelta(minutes=RESET_TTL_MINUTES),
         )
     )
     await db.commit()
@@ -263,11 +263,11 @@ async def reset_password(
             detail="Код восстановления не найден. Запросите новый код.",
         )
 
-    now = datetime.now(timezone.utc)
+    now = msk_now()
     expires_at = (
         record.expires_at
         if record.expires_at.tzinfo is not None
-        else record.expires_at.replace(tzinfo=timezone.utc)
+        else record.expires_at.replace(tzinfo=MSK)
     )
     if expires_at < now:
         record.used = True

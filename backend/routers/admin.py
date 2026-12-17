@@ -1,9 +1,8 @@
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import msk_today
 from database.connection import get_db
 from database.models import ChatMessage, ChatThread, House, Payment, Request, User, Work
 from routers.requests import build_request
@@ -222,7 +221,7 @@ async def export_payments_pdf(
 ) -> Response:
     pdf_bytes = build_table_pdf(
         "Платежи дома",
-        f"{await _house_title(db, house_id)} · сформировано {date.today():%d.%m.%Y}",
+        f"{await _house_title(db, house_id)} · сформировано {msk_today():%d.%m.%Y}",
         PAYMENT_HEADERS,
         await _payment_rows(db, house_id),
     )
@@ -262,7 +261,7 @@ async def create_payment(
         house_id=payload.house_id,
         apartment_number=payload.apartment_number,
         amount=payload.amount,
-        paid_at=payload.paid_at or date.today(),
+        paid_at=payload.paid_at or msk_today(),
         created_by=admin.id,
     )
     db.add(payment)
@@ -374,7 +373,7 @@ async def export_requests_pdf(
 ) -> Response:
     pdf_bytes = build_table_pdf(
         "Заявки жильцов",
-        f"{await _house_title(db, house_id)} · сформировано {date.today():%d.%m.%Y}",
+        f"{await _house_title(db, house_id)} · сформировано {msk_today():%d.%m.%Y}",
         REQUEST_HEADERS,
         await _request_rows(db, house_id, status_filter),
     )

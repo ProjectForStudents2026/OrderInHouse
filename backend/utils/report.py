@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from config import msk_today
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
@@ -872,7 +873,7 @@ def build_receipt_pdf(
     ])
     return _document(
         "Квитанция на оплату услуг",
-        f"Расчётный период: {period} · сформирована {date.today():%d.%m.%Y}",
+        f"Расчётный период: {period} · сформирована {msk_today():%d.%m.%Y}",
         blocks,
         badge="Квитанция",
         footer="Система «Ясный Дом» — финансовая прозрачность управления домом. Квитанция сформирована автоматически.",

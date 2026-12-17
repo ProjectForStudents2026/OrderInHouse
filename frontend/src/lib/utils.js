@@ -1,10 +1,23 @@
 
+// Все даты и время — московские (Europe/Moscow, UTC+3), независимо от часового пояса браузера.
+export const MSK_TIME_ZONE = 'Europe/Moscow'
+
+function mskParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: MSK_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date)
+  const get = t => parts.find(p => p.type === t).value
+  return { y: get('year'), m: get('month'), d: get('day') }
+}
+
 export function today() {
-  return new Date().toISOString().slice(0, 10)
+  const { y, m, d } = mskParts()
+  return `${y}-${m}-${d}`
 }
 
 export function curMonth() {
-  return new Date().toISOString().slice(0, 7)
+  const { y, m } = mskParts()
+  return `${y}-${m}`
 }
 
 const MONTHS = ['', 'январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
@@ -14,9 +27,14 @@ export function formatDate(iso) {
   if (!iso) return '—'
   const [d, rest] = String(iso).split('T')
   const [y, m, day] = d.split('-')
-  let out = `${day}.${m}.${y}`
-  if (rest) out += ' ' + rest.slice(0, 5)
-  return out
+  if (!rest) return `${day}.${m}.${y}` // чистая дата без времени — как есть
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return `${day}.${m}.${y} ${rest.slice(0, 5)}`
+  // Дата-время переводим в МСК, каким бы ни был исходный сдвиг (+00:00, +03:00 и т.д.)
+  return new Intl.DateTimeFormat('ru-RU', {
+    timeZone: MSK_TIME_ZONE,
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).format(parsed).replace(',', '')
 }
 
 export function formatMonth(m) {

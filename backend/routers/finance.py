@@ -1,6 +1,7 @@
-from datetime import date
 import re
 from urllib.parse import quote
+
+from config import msk_today
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
@@ -44,7 +45,7 @@ async def my_finance(
 ) -> PersonalFinance:
     house = current_user.house
     house_id = current_user.house_id
-    paid = (await apartment_paid(db, house_id, current_user.apartment_number, date.today())
+    paid = (await apartment_paid(db, house_id, current_user.apartment_number, msk_today())
             if house and current_user.apartment_number else 0)
     return PersonalFinance(
         fio=current_user.fio,
@@ -129,7 +130,7 @@ async def my_receipt(
         (item.name, item.period, item.cost_price + item.margin)
         for item in result.scalars().all()
     ]
-    today = date.today()
+    today = msk_today()
     period = period_label(today)
     paid = await apartment_paid(db, house.id, current_user.apartment_number, today)
     pdf_bytes = build_receipt_pdf(
@@ -181,7 +182,7 @@ async def pay_services(
         house_id=current_user.house_id,
         apartment_number=current_user.apartment_number,
         amount=amount,
-        paid_at=date.today(),
+        paid_at=msk_today(),
         created_by=current_user.id,
     )
     db.add(payment)
@@ -288,7 +289,7 @@ async def finance_report(
         select(BudgetItem).where(BudgetItem.house_id == house_id).order_by(BudgetItem.id)
     )
     items = [(item.name, item.cost_price, item.margin) for item in result.scalars().all()]
-    today = date.today()
+    today = msk_today()
     start, end = month_bounds(today)
     by_apartment = select(func.sum(Payment.amount).label("paid")).where(
         Payment.house_id == house_id, Payment.paid_at >= start, Payment.paid_at < end

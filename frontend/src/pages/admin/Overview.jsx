@@ -12,12 +12,19 @@ import { DonutChartCard, BreakdownBarsCard, MonthlyBarChartCard } from '../../co
 const SHORT_MONTHS = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
 
 function buildLast6Months(payments) {
-  const now = new Date()
+  // Текущий месяц определяем по Москве (Europe/Moscow), а не по часовому поясу браузера
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Moscow', year: 'numeric', month: 'numeric',
+  }).formatToParts(new Date())
+  const get = t => +parts.find(p => p.type === t).value
+  const curIndex = get('year') * 12 + (get('month') - 1)
   const buckets = []
   for (let i = 5; i >= 0; i -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    buckets.push({ key, label: SHORT_MONTHS[d.getMonth()], value: 0 })
+    const idx = curIndex - i
+    const y = Math.floor(idx / 12)
+    const m = idx % 12
+    const key = `${y}-${String(m + 1).padStart(2, '0')}`
+    buckets.push({ key, label: SHORT_MONTHS[m], value: 0 })
   }
   const map = Object.fromEntries(buckets.map(b => [b.key, b]))
   for (const p of payments || []) {

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import password_change_locked
+from config import MSK, msk_now, password_change_locked
 from database.connection import get_db
 from database.models import EmailCode, User
 from utils.dadata_clean import check_email, check_phone
@@ -192,7 +192,7 @@ async def request_email_bind(
             purpose="verify_email",
             target_email=target,
             code_hash=hash_code(code),
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=CODE_TTL_MINUTES),
+            expires_at=msk_now() + timedelta(minutes=CODE_TTL_MINUTES),
         )
     )
     await db.commit()
@@ -228,7 +228,7 @@ async def confirm_email_bind(
         .limit(1)
     )
     record = result.scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = msk_now()
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -237,7 +237,7 @@ async def confirm_email_bind(
     expires_at = (
         record.expires_at
         if record.expires_at.tzinfo is not None
-        else record.expires_at.replace(tzinfo=timezone.utc)
+        else record.expires_at.replace(tzinfo=MSK)
     )
     if expires_at < now:
         record.used = True

@@ -1,9 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import msk_now
 from database.connection import get_db
 from database.models import Announcement, User
 from utils.notifications import notify_house_residents
@@ -19,7 +20,7 @@ async def purge_expired(db: AsyncSession, house_id: int) -> None:
         delete(Announcement).where(
             Announcement.house_id == house_id,
             Announcement.expires_at.is_not(None),
-            Announcement.expires_at <= datetime.now(timezone.utc),
+            Announcement.expires_at <= msk_now(),
         )
     )
     await db.commit()
@@ -60,7 +61,7 @@ async def create_announcement(
     db: AsyncSession = Depends(get_db),
 ) -> Announcement:
     expires_at = (
-        datetime.now(timezone.utc) + timedelta(minutes=payload.expires_in_minutes)
+        msk_now() + timedelta(minutes=payload.expires_in_minutes)
         if payload.expires_in_minutes
         else None
     )
