@@ -65,6 +65,9 @@ export default function Bot() {
         <Text size="xs" c="dimmed" mt={4}>
           Это нейросеть — она может ошибаться. Проверяйте важную информацию.
         </Text>
+        <Text size="xs" c="dimmed" mt={4}>
+          beta v2.1 14.12.2026
+        </Text>
       </Stack>
 
       <Card withBorder radius="md" padding="lg">
